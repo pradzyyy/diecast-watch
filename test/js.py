@@ -30,5 +30,7 @@ with sync_playwright() as p:
     flags="document.querySelectorAll('[role=button]').forEach((b,i)=>b['__reactFiber$x']={memoizedProps:{item:{productId:'G38G2T0GM'+i,variations:[{inventory:{inStock:%s}}]}},return:null})"
     assert case(m(0,A,True)+m(1,B,True)+m(2,C,True)+m(3,'Majorette X9 Truck',True),flags%'i!=0')=={A:False,B:True,C:True,'Majorette X9 Truck':True}
     assert all(case(m(0,A,True)+m(1,B,True)+m(2,C,True)+m(3,'Majorette X9 Truck',True),flags%'false').values())
+    real=flags.replace("variations:","inStock:true,isAvail:%s,variations:")%('i!=0','true')
+    assert case(m(0,A,True)+m(1,B,True)+m(2,C,True)+m(3,'Majorette X9 Truck',True),real)=={A:False,B:True,C:True,'Majorette X9 Truck':True}
     r=case(bare+m(2,'Frendo Racer Toy',True)); print(r); assert not r.get(A)
     print('reader ok')

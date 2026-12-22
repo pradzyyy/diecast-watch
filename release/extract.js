@@ -31,7 +31,7 @@ async (store) => {
           const p = f.memoizedProps || {};
           for (const o of [p.item, p.data, p.product]) if (!pid && o && /^[A-Z0-9]{8,14}$/.test(o.productId || '')) {
             pid = o.productId;
-            const says = v => { if (!v) return null; for (const x of [v, v.inventory || {}]) { if (typeof x.inStock === 'boolean') return x.inStock; if (typeof x.isAvail === 'boolean') return x.isAvail; for (const k of ['soldOut', 'isSoldOut', 'outOfStock']) if (typeof x[k] === 'boolean') return !x[k]; } return null; };
+            const says = v => { if (!v) return null; const f = []; for (const x of [v, v.inventory || {}, v.slotInfo || {}]) { for (const k of ['inStock', 'isAvail']) if (typeof x[k] === 'boolean') f.push(x[k]); for (const k of ['soldOut', 'isSoldOut', 'outOfStock']) if (typeof x[k] === 'boolean') f.push(!x[k]); } return f.length ? f.every(x => x) : null; };
             const v = Array.isArray(o.variations) ? o.variations.map(says).filter(x => x !== null) : [];
             stock = says(o) === false ? false : v.length ? v.some(x => x) : says(o);
           }
