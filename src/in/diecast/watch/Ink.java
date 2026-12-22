@@ -1,0 +1,78 @@
+package in.diecast.watch;
+import android.content.Context;
+import android.graphics.*;
+import org.json.JSONObject;
+
+/** Draws the widget's text and car tiles, because home screen widgets can't use an app's own fonts. */
+final class Ink {
+    static final int PAPER = 0xFFF5F3EE, DARK = 0xFF121315, TILE = 0xFF1D1F22, MUTE = 0xFF94979C, HOT = 0xFFFF5A3C;
+    static final int CARD = 190, COLUMN = 88, GAP = 10;      // dp
+    private static Typeface wide, text;
+    private static synchronized Typeface face(Context c, boolean w) {
+        if (wide == null) { wide = Typeface.createFromAsset(c.getAssets(), "fonts/wide.ttf"); text = Typeface.createFromAsset(c.getAssets(), "fonts/text.ttf"); }
+        return w ? wide : text;
+    }
+    private static Paint pen(Context c, boolean w, float dp, int color, float spacing) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        p.setTypeface(face(c, w)); p.setTextSize(dp * d(c)); p.setColor(color); p.setLetterSpacing(spacing);
+        return p;
+    }
+    private static float d(Context c) { return c.getResources().getDisplayMetrics().density; }
+    private static Bitmap sheet(Context c, float w, float h) {
+        Bitmap b = Bitmap.createBitmap(Math.max(1, (int) Math.ceil(w)), Math.max(1, (int) Math.ceil(h)), Bitmap.Config.ARGB_8888);
+        b.setDensity(c.getResources().getDisplayMetrics().densityDpi);
+        return b;
+    }
+    static Bitmap label(Context c, String s, boolean w, float dp, int color) {
+        Paint p = pen(c, w, dp, color, w ? -.01f : 0); Bitmap b = sheet(c, p.measureText(s) + 2, dp * 1.5f * d(c));
+        new Canvas(b).drawText(s, 1, dp * 1.1f * d(c), p);
+        return b;
+    }
+    static Bitmap head(Context c, int count, String sub) {
+        float d = d(c); Paint big = pen(c, true, 38, PAPER, -.045f), one = pen(c, true, 13.5f, PAPER, -.01f), two = pen(c, false, 13, MUTE, 0);
+        String n = String.valueOf(count), t = count == 1 ? "car in stock" : "cars in stock"; float x = big.measureText(n) + 10 * d;
+        Bitmap b = sheet(c, x + Math.max(one.measureText(t), two.measureText(sub)) + 2, 48 * d); Canvas k = new Canvas(b);
+        k.drawText(n, 0, 38 * d, big); k.drawText(t, x, 21 * d, one); k.drawText(sub, x, 38 * d, two);
+        return b;
+    }
+    /** How wide one car is, in dp, for a widget this wide. Matches the grid's own column maths. */
+    static float cell(int widget) {
+        float in = Math.max(120, widget) - 32; int n = Math.max(1, (int) ((in + GAP) / (COLUMN + GAP)));
+        return (in - GAP * (n - 1)) / n;
+    }
+    static Bitmap card(Context c, JSONObject it, float width) {
+        float d = d(c), w = width * d; Bitmap b = sheet(c, w, CARD * d); Canvas k = new Canvas(b);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG); fill.setColor(TILE);
+        k.drawRoundRect(new RectF(0, 0, w, 112 * d), 18 * d, 18 * d, fill);
+        photo(c, k, Core.str(it, "img"), w / 2, 56 * d, w - 18 * d, 96 * d);
+        if (it.optBoolean("alerted") && System.currentTimeMillis() - it.optLong("since") < 86400000L) {
+            Paint p = pen(c, true, 10.5f, DARK, 0); float t = p.measureText("New"); fill.setColor(HOT);
+            k.drawRoundRect(new RectF(8 * d, 8 * d, 8 * d + t + 12 * d, 25 * d), 9 * d, 9 * d, fill); k.drawText("New", 14 * d, 20.3f * d, p);
+        }
+        String name = Core.tidy(it.optString("brand"), it.optString("name")); float room = w - 3 * d, size = 13.5f, y = 130 * d;
+        for (String part : name.split(" ")) while (size > 9.5f && pen(c, true, size, PAPER, -.015f).measureText(part) > room) size -= .25f;
+        Paint p = pen(c, true, size, PAPER, -.015f); String line = "", rest = name;
+        for (int n = 0; n < 2 && !rest.isEmpty(); n++) {
+            String[] parts = rest.split(" "); line = parts[0]; int i = 1;
+            while (i < parts.length && p.measureText(line + " " + parts[i]) <= room) line += " " + parts[i++];
+            rest = rest.length() > line.length() ? rest.substring(line.length()).trim() : "";
+            if (n == 1 && !rest.isEmpty()) { while (line.length() > 1 && p.measureText(line + "\u2026") > room) line = line.substring(0, line.length() - 1).trim(); line += "\u2026"; }
+            k.drawText(line, d, y, p); y += 16 * d;
+        }
+        y += 2 * d;
+        if (!it.isNull("price")) { k.drawText("\u20b9" + String.format(java.util.Locale.US, "%,d", Math.round(it.optDouble("price"))), d, y, pen(c, true, 13, PAPER, -.01f)); y += 15.5f * d; }
+        k.drawText(it.optString("where"), d, y, pen(c, false, 12, MUTE, 0));
+        return b;
+    }
+    private static void photo(Context c, Canvas k, String url, float x, float y, float w, float h) {
+        Bitmap b = Data.photo(c, url);
+        if (b == null) return;
+        float f = Math.min(1, 300f / Math.max(b.getWidth(), b.getHeight()));
+        int pw = Math.max(1, Math.round(b.getWidth() * f)), ph = Math.max(1, Math.round(b.getHeight() * f));
+        Bitmap s = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888); new Canvas(s).drawBitmap(b, null, new Rect(0, 0, pw, ph), new Paint(Paint.FILTER_BITMAP_FLAG));
+        int[] px = new int[pw * ph]; s.getPixels(px, 0, pw, 0, 0, pw, ph);
+        int[] r = Cutout.clear(px, pw, ph); s.setPixels(px, 0, pw, 0, 0, pw, ph);
+        float z = Math.min(w / (r[2] - r[0]), h / (r[3] - r[1])), zw = (r[2] - r[0]) * z / 2, zh = (r[3] - r[1]) * z / 2;
+        k.drawBitmap(s, new Rect(r[0], r[1], r[2], r[3]), new RectF(x - zw, y - zh, x + zw, y + zh), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
+    }
+}

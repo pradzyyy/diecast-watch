@@ -7,3 +7,5 @@ Android app that watches quick-delivery stores in India for Hot Wheels, Majorett
 - `release.sh`: signs a release.
 
 Not affiliated with any store or toy brand.
+
+Text is set in Archivo, licensed under the SIL Open Font License 1.1.

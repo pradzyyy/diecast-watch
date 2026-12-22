@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><color name="bg">#FFFFFFFF</color><color name="well">#FFF1F1EF</color><color name="ink">#FF17181A</color><color name="mute">#FF62656B</color><color name="pill">#FFE9E9E6</color><color name="hot">#FFC8301A</color><color name="g_ink">#FFFFFFFF</color><color name="g_mute">#D9FFFFFF</color><color name="g_hot">#FFFF9A85</color><color name="g_tile">#FFF4F4F2</color></resources>
+<resources><color name="bg">#FFFFFFFF</color><color name="well">#FFF1F1EF</color><color name="ink">#FF17181A</color><color name="mute">#FF62656B</color><color name="pill">#FFE9E9E6</color><color name="hot">#FFC8301A</color></resources>

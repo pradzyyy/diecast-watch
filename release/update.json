@@ -1,8 +1,8 @@
 {
  "level": 7,
  "needs": 5,
- "app": 10,
- "apk": "14aeddaf506acce9821e947b24ff72f0a3564f15f5375fc1a60e12344c360c27",
+ "app": 11,
+ "apk": "7406cf7bbd46d64ce41f150467ad8f9f553209a35314754d1370b2199c6021ec",
  "files": {
   "extract.js": "392384a55463828e81cde8fa4e07e0fc5240ccce00be2fdd9f304cac1442951c",
   "rules.json": "9b40a7e61bab5f3ccfd1b9e155f437c9d46999d5f5c7da31b2e3d66c587f1ec2",
