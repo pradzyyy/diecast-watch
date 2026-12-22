@@ -12,7 +12,7 @@ import org.json.*;
 
 /** Shows assets/ui.html, the app's own bundled screen. No other page is ever loaded here. */
 public class MainActivity extends Activity {
-    static final int BLUE = 0xFF0A3F9E;
+    static final int BLUE = 0xFF1A1B1D;
     private WebView web;
     private final BroadcastReceiver changed = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (i.hasExtra("screen")) showScreen(); else js("draw()"); } };
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
         final boolean dark = (getResources().getConfiguration().uiMode & 48) == 32;
         web = new WebView(this);
-        web.setBackgroundColor(dark ? 0xFF090D17 : 0xFFEEF1F7);
+        web.setBackgroundColor(dark ? 0xFF0E0F10 : 0xFFF1F1EF);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false);
         web.getSettings().setJavaScriptEnabled(true); web.getSettings().setTextZoom(100);
         web.setWebViewClient(new WebViewClient() {
