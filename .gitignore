@@ -1,0 +1,7 @@
+key.*
+out/
+shots/
+*.apk
+!release/Garage.apk
+__pycache__/
+*.idsig

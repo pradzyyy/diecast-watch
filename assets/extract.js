@@ -1,0 +1,65 @@
+async (store) => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const uniq = (el, sel, key) => new Set([...el.querySelectorAll(sel)].map(key)).size;
+  const pid = a => new URL(a.href, location.href).searchParams.get('pid');
+  const cards = {
+    blinkit: () => [...document.querySelectorAll('div[role="button"][id]')].filter(e => /^\d+$/.test(e.id))
+      .map(el => ({ el, id: el.id })),
+    zepto: () => [...document.querySelectorAll('a[href*="/pvid/"]')]
+      .map(el => ({ el, id: el.href.split('/pvid/')[1].split(/[/?]/)[0], url: el.href })),
+    bigbasket: () => [...document.querySelectorAll('a[href*="/pd/"]')]
+      .map(a => ({ el: a.closest('li') || a.parentElement, id: a.href.match(/\/pd\/(\d+)/)?.[1], url: a.href })),
+    flipkart: () => [...document.querySelectorAll('a[href*="pid="]')].map(a => {
+      let c = a;
+      while (c.parentElement && uniq(c.parentElement, 'a[href*="pid="]', pid) === 1) c = c.parentElement;
+      return { el: c, id: pid(a), url: a.href };
+    }),
+    instamart: () => {
+      const sel = '[data-testid="buttonpair-add"],[aria-label*="add item" i],[aria-label*="notify" i]';
+      const btns = [...document.querySelectorAll(sel)].filter(b => !b.querySelector(sel));
+      return btns.map(b => {
+        let c = b;
+        for (let i = 0; i < 12 && c.parentElement; i++) {
+          if (/hot ?wheels|majorette|matchbox/i.test(c.innerText) && /(^|\n)₹?\s*\d[\d,]*(\.\d+)?\s*(\n|$)/.test(c.innerText)) break;
+          if ([...c.parentElement.querySelectorAll(sel)].filter(x => !x.querySelector(sel)).length > 1) break;
+          c = c.parentElement;
+        }
+        return { el: c, id: null, add: !/notify/i.test(b.getAttribute('aria-label') || '') };
+      });
+    },
+  }[store];
+  const found = {}, els = {};
+  const photo = el => [...el.querySelectorAll('img')].map(i => i.currentSrc || i.src)
+    .find(s => /^https/.test(s) && /cms\/product|product_variant|media\/uploads|flixcart\.com\/image|instamart|swiggy/i.test(s) && !/icon|eta-|\.svg/i.test(s));
+  const read = () => cards().forEach(c => {
+    const lines = (c.el.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const i = lines.findIndex(l => /^(hot ?wheels|majorette|matchbox)\b/i.test(l));
+    if (i < 0) return;
+    let name = lines[i];
+    if (/^(hot ?wheels|majorette|matchbox)$/i.test(name)) name = name + ' ' + (lines[i + 1] || '');
+    name = name.replace(/^hot ?wheels/i, 'Hot Wheels').replace(/^majorette/i, 'Majorette').replace(/^matchbox/i, 'Matchbox');
+    if (/homelites|\bsticks\b|by cycle|safety match|pencil|pouch|bottle|\bbag\b|toy gun|t-?shirt|sticker/i.test(name)) return;
+    const brand = /^hot/i.test(name) ? 'Hot Wheels' : /^maj/i.test(name) ? 'Majorette' : 'Matchbox';
+    const money = (store === 'instamart' ? /^₹?\s*[\d,]+(\.\d+)?$/ : /^₹\s*[\d,]+(\.\d+)?$/);
+    const nums = lines.filter(l => money.test(l)).slice(0, 2).map(l => parseFloat(l.replace(/[₹,\s]/g, '')));
+    const id = c.id || name.toLowerCase();
+    const inStock = c.add ?? lines.some(l => /^add$/i.test(l));
+    els[id] = c.el;
+    found[id] = { id, name, brand, price: nums.length ? Math.min(...nums) : null, inStock,
+      img: photo(c.el) || found[id]?.img || null, url: c.url || null };
+  });
+  const scrollers = () => [document.scrollingElement, ...[...document.querySelectorAll('div,main')]
+    .filter(e => e.scrollHeight > e.clientHeight + 300 && /(auto|scroll)/.test(getComputedStyle(e).overflowY))];
+  for (let i = 0; i < 20 && !cards().length; i++) await sleep(700);
+  const total = cards().length;
+  let last = -1, still = 0;
+  for (let i = 0; i < 40 && still < 5; i++) {
+    read(); scrollers().forEach(s => s.scrollTop += 700); await sleep(700); read();
+    const n = cards().length + Object.keys(found).length;
+    still = n === last ? still + 1 : 0; last = n;
+  }
+  for (const id of Object.keys(found).filter(k => !found[k].img && found[k].inStock).slice(0, 40)) {
+    if (els[id]?.isConnected) { els[id].scrollIntoView({ block: 'center' }); await sleep(600); found[id].img = photo(els[id]) || null; }
+  }
+  return { total, items: Object.values(found) };
+}

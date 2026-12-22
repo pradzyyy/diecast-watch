@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Garage</title><style>
+:root{color-scheme:light dark;--t:24px;--b:0px;--ink:#0e1524;--mute:#4c566b;--bg:#eef1f7;--fill:#ffffff8c;--edge:#ffffffd9;--rim:#ffffff;--low:#1a274714;--press:#0e152412;--hot:#d63a12;--go:#0a5fe0;--glass:#ffffff80;--a:#ff9a4d;--c:#5aa7ff;--d:#ffd45c;--shade:0 10px 30px #1b2a4a1f}
+@media(prefers-color-scheme:dark){:root{--ink:#f5f7fc;--mute:#b3bdd1;--bg:#090d17;--fill:#ffffff14;--edge:#ffffff24;--rim:#ffffff4d;--low:#0000;--press:#ffffff1a;--hot:#ff8a5c;--go:#2f7dff;--glass:#1c243880;--a:#c2430f;--c:#1450c4;--d:#7a4a08;--shade:0 10px 30px #0006}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden}body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,Roboto,sans-serif}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}button{cursor:pointer}
+#sky{position:fixed;inset:-20%;background:radial-gradient(circle at 18% 22%,var(--a),transparent 34%),radial-gradient(circle at 88% 38%,var(--c),transparent 38%),radial-gradient(circle at 30% 82%,var(--c),transparent 34%),radial-gradient(circle at 82% 88%,var(--d),transparent 30%);opacity:.75}
+.page{position:fixed;inset:0;overflow-y:auto;overscroll-behavior-y:contain;padding:calc(var(--t) + 20px) 18px calc(var(--b) + 116px);visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .35s cubic-bezier(.2,1.2,.4,1),visibility 0s .2s}
+.page.on{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+.page::-webkit-scrollbar,.row::-webkit-scrollbar{display:none}
+h1{font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.025em}h2{font-size:21px;font-weight:700;letter-spacing:-.01em;margin:28px 2px 12px}
+p,small{color:var(--mute)}small{font-size:14px;display:block}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),var(--shade)}
+.card{background:var(--fill);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 6px 18px var(--low);border-radius:24px}
+.tap{transition:transform .4s cubic-bezier(.2,1.6,.4,1)}.tap:active{transform:scale(.955);transition-duration:.1s}
+#status{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:16px;padding:12px 12px 12px 18px;border-radius:28px}
+#status>span{flex:1;min-width:0}#status b{display:block}#check{background:var(--go);color:#fff;border-radius:22px;min-height:44px;padding:0 18px;font-weight:600;box-shadow:inset 0 1px 0 #ffffff66}
+#check:disabled{opacity:.55}
+.seg{display:flex;padding:4px;border-radius:26px;position:relative}.seg button{flex:1;min-height:44px;border-radius:22px;font-weight:600;font-size:15px;color:var(--mute);position:relative;transition:color .2s;white-space:nowrap}
+.seg button.on{color:var(--ink)}.seg i{position:absolute;top:4px;bottom:4px;left:4px;border-radius:22px;background:var(--fill);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 3px 10px #0e152426;transition:transform .45s cubic-bezier(.2,1.35,.4,1)}
+#brands{margin-top:14px;position:sticky;top:0;z-index:2}
+#q{width:100%;min-height:48px;border-radius:24px;padding:0 18px;user-select:text;outline:0}#find{display:flex;gap:10px;margin-top:12px}#q{flex:1;min-width:0}#good{display:flex;align-items:center;gap:7px;border-radius:24px;padding:0 16px 0 13px;font-weight:600;font-size:15px;white-space:nowrap}#good svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}#good[aria-pressed=true]{background:var(--go);color:#fff}#good[aria-pressed=true] svg{fill:currentColor}.at{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px;margin-top:8px;border-radius:26px;background:var(--press)}.at span{flex:1;min-width:0;font-weight:600}#sheet .at .pill{width:auto;min-height:44px;border-radius:22px;font-size:15px}#q::placeholder{color:var(--mute)}#q:focus{box-shadow:inset 0 0 0 2px var(--go)}
+.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px 6px;scroll-padding:18px}
+.row .car{flex:0 0 72%;scroll-snap-align:start}.row .pic{height:210px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.car{padding:8px 8px 14px;text-align:left;display:block;width:100%;content-visibility:auto;contain-intrinsic-size:auto 250px}
+.pic{grid-template:100%/100%;height:148px;border-radius:18px;background:#fff;display:grid;place-items:center;overflow:hidden}.pic img{width:100%;height:100%;object-fit:contain;padding:8px}
+.car b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.25;margin:10px 6px 4px;font-weight:650}.car small{margin:0 6px}.car .p{color:var(--ink);font-weight:700}
+.hot{color:var(--hot);font-weight:600}
+.list{overflow:hidden}.li{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:68px;width:100%;text-align:left}.li+.li{box-shadow:inset 0 1px 0 var(--press)}.li>span{flex:1;min-width:0}.li b{display:block;font-weight:650}
+.pill{background:var(--press);border-radius:22px;min-height:44px;padding:0 16px;font-weight:600;font-size:15px;white-space:nowrap}.pill.main{background:var(--go);color:#fff}
+.sw{width:54px;height:32px;border-radius:16px;background:var(--press);position:relative;flex:none;transition:background .25s;box-shadow:inset 0 0 0 1px var(--edge)}.sw::before{content:'';position:absolute;inset:-6px}.sw::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 2px 6px #0004;transition:transform .4s cubic-bezier(.2,1.5,.4,1)}.sw[aria-checked=true]{background:var(--go)}.sw[aria-checked=true]::after{transform:translateX(22px)}
+#bar{background:color-mix(in srgb,var(--glass),var(--bg) 45%);position:fixed;left:18px;right:18px;bottom:calc(var(--b) + 14px);border-radius:34px;padding:6px;z-index:5}#bar button{min-height:56px;border-radius:28px;font-size:13px;display:grid;justify-items:center;align-content:center;gap:2px}#bar button{color:var(--ink)}#bar i{top:6px;bottom:6px;left:6px;border-radius:28px}#bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#veil{position:fixed;inset:0;background:#060a1466;opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}#sheet{max-height:calc(100% - var(--t) - 30px);overflow-y:auto;position:fixed;left:10px;right:10px;bottom:calc(var(--b) + 10px);border-radius:36px;padding:14px;z-index:9;transform:translateY(115%);visibility:hidden;transition:transform .5s cubic-bezier(.2,1.1,.3,1),visibility 0s .5s}
+.open #veil{opacity:1;pointer-events:auto}.open #sheet{transform:none;visibility:visible;transition-delay:0s}#sheet .pic{height:min(36vh,320px);border-radius:26px}#sheet h3{font-size:22px;line-height:1.2;margin:16px 6px 6px}#sheet p{margin:0 6px 16px}#sheet .pill{width:100%;min-height:54px;border-radius:27px;font-size:17px}
+.none{padding:26px 22px}.none b{display:block;font-size:18px;margin-bottom:4px}.none .pill{margin-top:16px}
+#words,#fav{width:100%;min-height:48px;border-radius:16px;background:var(--press);padding:0 14px;margin-top:10px;user-select:text;outline:0}
+button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div id="sky"></div>
+<main class="page on" id="p0"><h1>Garage</h1><div id="status" class="card"><span><b id="s1"></b><small id="s2"></small></span><button id="check" class="tap">Check now</button></div>
+<div id="brands" class="seg glass"></div><div id="find"><input id="q" class="card" placeholder="Search cars" enterkeyhint="search" aria-label="Search cars"><button id="good" class="card tap"><svg viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.800z"/></svg>Good ones</button></div><div id="cars"></div></main>
+<main class="page" id="p1"><h1>Stores</h1><p style="margin:8px 2px 18px">Set your delivery area once in each store. Only stock for that area is counted.</p><div id="stores" class="card list"></div></main>
+<main class="page" id="p2"><h1>Settings</h1><h2>Always on</h2><div id="always" class="card list"></div><h2>Watch for</h2><div id="what" class="card list"></div><h2>Good ones</h2><div class="card list"><div id="ga"></div><div style="padding:4px 16px 16px"><small>Good ones are real licensed models, premium lines and every Majorette. Add names you always want, with commas between.</small><input id="fav" placeholder="bone shaker, kei swap" aria-label="Names you always want"></div></div><h2>Check every</h2><div id="every" class="seg card"></div><small id="used" style="margin:10px 4px 0"></small><h2>My area</h2><div class="card" style="padding:16px"><small>Optional, for extra accuracy. Add words from your address, with commas between, and a store is only read if its page shows one of them.</small><input id="words" aria-label="Words from your address" placeholder="nearby area, pin code"></div><h2>Updates</h2><div id="up" class="card list"></div></main>
+<nav id="bar" class="seg glass"></nav><div id="veil"></div><section id="sheet" class="glass" role="dialog" aria-label="Car"></section>
+<script>
+const $=i=>document.getElementById(i),A=window.App,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const B=['All','Hot Wheels','Majorette','Matchbox'];let S={},brand=0,tab=0,shown=60,last='';
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+(m<120?' hour ago':' hours ago'):Math.floor(m/1440)+(m<2880?' day ago':' days ago')};
+const seg=(el,names,on,pick)=>{const n=names.length,g=el.id=='bar'?12:8;if(el.dataset.n!=names.join()){el.dataset.n=names.join();el.innerHTML=`<i style="width:calc((100% - ${g}px)/${n})"></i>`+names.map(x=>`<button>${x}</button>`).join('')}
+ el.firstChild.style.transform=`translateX(${on*100}%)`;[...el.querySelectorAll('button')].forEach((b,i)=>{b.className=i==on?'on':'';b.setAttribute('aria-pressed',i==on);b.onclick=()=>{A.tap();pick(i)}})};
+const ic={c:'<svg viewBox="0 0 24 24"><path d="M3 15v-3l2.5-1L8 7h7l3 4 3 1v3h-2M9 15h6M3 15h2"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg>Cars',s:'<svg viewBox="0 0 24 24"><path d="M4 10v9h16v-9M3 9l2-5h14l2 5c0 3-4 3-4.500 0 0 3-4.500 3-4.500 0 0 3-4.500 3-4.500 0C7 12 3 12 3 9zM10 19v-5h4v5"/></svg>Stores',g:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings'};
+function go(i){tab=i;for(let k=0;k<3;k++)$('p'+k).classList.toggle('on',k==i);seg($('bar'),[ic.c,ic.s,ic.g],i,go)}
+const pic=c=>`<div class="pic">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="" onerror="this.remove()">`:''}</div>`;
+const money=c=>c.price==null?'':'₹'+Math.round(c.price).toLocaleString('en-IN');
+const names=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+/* one entry per car, with every store that has it, cheapest first */
+function merge(l){const m=new Map;for(const c of l){let g=m.get(c.key);if(!g)m.set(c.key,g={...c,at:[]});const had=g.at.find(x=>x.store==c.store);if(!had)g.at.push(c);else if((c.price??1e9)<(had.price??1e9))g.at[g.at.indexOf(had)]=c;g.img=g.img||c.img;g.good=g.good||c.good;g.alerted=g.alerted||c.alerted&&c.fresh;g.fresh=g.fresh||c.fresh;g.since=Math.max(g.since,c.since)}
+ for(const g of m.values()){g.at.sort((a,b)=>(a.price??1e9)-(b.price??1e9));g.price=g.at[0].price;g.store=names(g.at.map(x=>x.store))}return[...m.values()]}
+const car=(c,i)=>`<button class="car card tap" data-i="${i}">${pic(c)}<b>${esc(c.name)}</b><small><span class="p">${money(c)}</span> ${esc(c.store)}</small><small class="${c.fresh?'hot':''}">Seen ${ago(c.since)}</small></button>`;
+let view=[];
+function cars(){const q=$('q').value.trim().toLowerCase(),all=S.cars.filter(c=>(!S.goodView||c.good)&&(!brand||c.brand==B[brand])&&(!q||(c.name+' '+c.store).toLowerCase().includes(q)));view=all;
+ const isNew=all.filter(c=>c.fresh&&c.alerted);let h='';
+ if(!S.cars.length){const set=S.stores.some(s=>s.count);h=`<div class="card none" style="margin-top:20px"><b>${S.busy?'Reading the stores':'No cars yet'}</b><p>${S.busy?'The first check takes a few minutes.':'Set your delivery area in each store and the cars in stock will show up here.'}</p>${S.busy?'':'<button class="pill main tap" onclick="go(1)">Set up stores</button>'}</div>`}
+ else if(!all.length)h=`<div class="card none" style="margin-top:20px"><b>Nothing in stock</b><p>${q?'No car matches that search.':S.goodView?'Turn off Good ones to see every car.':'You’ll get an alert when one shows up.'}</p></div>`;
+ else{if(isNew.length&&!q)h+=`<h2>New today</h2><div class="row">${isNew.slice(0,12).map(c=>car(c,all.indexOf(c))).join('')}</div>`;
+ h+=`<h2>${all.length} in stock</h2><div class="grid">${all.slice(0,shown).map(car).join('')}</div>`;if(all.length>shown)h+=`<button class="pill tap" style="width:100%;margin-top:16px;min-height:52px" onclick="shown+=60;cars()">Show more</button>`}
+ $('cars').innerHTML=h}
+const row=(b,s,end,bad)=>`<div class="li"><span><b>${b}</b><small class="${bad?'hot':''}">${s}</small></span>${end}</div>`;
+const sw=(k,on,l)=>`<button class="sw" role="switch" aria-checked="${!!on}" aria-label="${l}" data-k="${k}"></button>`;
+function draw(raw){raw=raw||A.state();const n=JSON.parse(raw);n.cars=merge(n.cars);S=n;$('good').setAttribute('aria-pressed',n.goodView);
+ $('s1').textContent=!n.on?'Paused':n.busy?n.doing||'Checking':'Watching';$('s2').textContent=n.busy?'Takes a few minutes':n.last?'Checked '+ago(n.last):'No checks yet';
+ $('check').disabled=n.busy;$('check').textContent=n.busy?'Checking':'Check now';
+ seg($('brands'),B,brand,i=>{brand=i;shown=60;draw()});
+ const key=JSON.stringify([n.cars,n.stores,n.busy&&!n.cars.length,brand,n.goodView,Math.floor(Date.now()/6e4)]);if(key!=last){last=key;const r=document.querySelector('.row'),x=r?r.scrollLeft:0;cars();const r2=document.querySelector('.row');if(r2)r2.scrollLeft=x}
+ $('stores').innerHTML=n.stores.map((s,i)=>row(esc(s.name),esc(s.problem||(s.checked?s.count+' in stock':'Not checked yet')),`<button class="pill tap" data-s="${i}">${i==2?'Area, login':'Set area'}</button>`+sw('use_'+s.key,s.use,'Watch '+s.name),s.problem)).join('');
+ $('always').innerHTML=row('Watching','Starts by itself after a restart',sw('on',n.on,'Watching'))+row('Battery',n.battery?'Can run in the background':'Android may stop it to save battery',n.battery?'':'<button class="pill main tap" data-do="battery">Allow</button>',!n.battery)+(n.maker?row('Autostart',esc(n.maker)+' phones need this on',' <button class="pill tap" data-do="autostart">Open</button>'):'')+row('Alerts','See how one looks','<button class="pill tap" data-do="test">Send test</button>');
+ $('what').innerHTML=B.slice(1).map((b,i)=>row(b,'New arrivals and restocks',sw('brand_'+i,n.brands[i],b))).join('');
+ $('up').innerHTML=row(n.update?'Update ready':'Version '+esc(n.version),n.update?'Tap to install, your logins stay':'Fixes arrive by themselves','<button class="pill tap '+(n.update?'main':'')+'" data-do="update">'+(n.update?'Install':'Check')+'</button>');
+ $('ga').innerHTML=row('Only alert me for these','The rest still show in the app',sw('good_alerts',n.goodAlerts,'Only alert me for good ones'));if(document.activeElement!=$('fav'))$('fav').value=n.fav;
+ seg($('every'),['15 min','30 min','1 hour'],[15,30,60].indexOf(n.minutes),i=>{A.minutes([15,30,60][i]);draw()});
+ $('used').textContent='From 7 am to midnight.'+(n.bytes?' The last full check used '+n.bytes+' of data.':'');
+ if(document.activeElement!=$('words'))$('words').value=n.area}
+function sheet(c){$('sheet').innerHTML=pic(c).replace('loading="lazy"','')+`<h3>${esc(c.name)}</h3><p style="margin-bottom:12px">Seen ${ago(c.since)}</p>${c.at.map(x=>`<div class="at"><span>${esc(x.store)}<small>${money(x)}</small></span><button class="pill main tap">Open</button></div>`).join('')}`;$('sheet').querySelectorAll('.pill').forEach((b,i)=>b.onclick=()=>A.open(c.at[i].link));document.body.classList.add('open')}
+const shut=()=>document.body.classList.remove('open');$('veil').onclick=shut;
+let y0=null;$('sheet').addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true});$('sheet').addEventListener('touchmove',e=>{const d=Math.max(0,e.touches[0].clientY-y0);$('sheet').style.cssText=`transition:none;transform:translateY(${d}px)`},{passive:true});$('sheet').addEventListener('touchend',e=>{$('sheet').style.cssText='';if(e.changedTouches[0].clientY-y0>90)shut()});
+function back(){if(document.body.classList.contains('open')){shut();return true}if(tab){go(0);return true}return false}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-i],[data-s],[data-k],[data-do]');if(!t)return;A.tap();const d=t.dataset;
+ if(d.i)sheet(view[+d.i]);else if(d.s)A.store(+d.s);else if(d.do)A[d.do]();else{const v=t.getAttribute('aria-checked')!='true';t.setAttribute('aria-checked',v);A.set(d.k,v);setTimeout(draw,350)}});
+$('check').onclick=()=>{A.tap();A.check();setTimeout(draw,400)};$('q').oninput=()=>{shown=60;cars()};$('good').onclick=()=>{A.tap();A.set('good_view',!S.goodView);shown=60;S.goodView=!S.goodView;$('good').setAttribute('aria-pressed',S.goodView);setTimeout(draw,60)};$('fav').oninput=e=>A.fav(e.target.value);$('words').oninput=e=>A.area(e.target.value);
+function insets(t,b){document.documentElement.style.setProperty('--t',t+'px');document.documentElement.style.setProperty('--b',b+'px')}
+go(0);draw();setInterval(()=>{if(!document.hidden)draw()},30000);
+</script></body></html>
