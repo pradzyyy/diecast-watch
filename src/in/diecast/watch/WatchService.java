@@ -32,7 +32,7 @@ public class WatchService extends Service {
     @Override public int onStartCommand(Intent in, int flags, int id) {
         startForeground(1, status("Watching for new cars"));
         String a = in == null ? "start" : in.getAction();
-        if ("stop".equals(a)) { turn.cancel(); doing = ""; schedule(0); stopForeground(true); stopSelf(); Data.log(this, "Paused"); return START_NOT_STICKY; }
+        if ("stop".equals(a)) { turn.cancel(); doing = ""; schedule(0); stopForeground(true); stopSelf(); Data.safetyNet(this); Data.log(this, "Automatic checks off"); return START_NOT_STICKY; }
         SharedPreferences p = Data.prefs(this); boolean on = Data.on(this), once = "once".equals(a);
         int only = in == null ? -1 : in.getIntExtra("store", -1), hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         long now = System.currentTimeMillis();

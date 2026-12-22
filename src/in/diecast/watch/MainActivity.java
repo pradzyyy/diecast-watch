@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void set(String k, boolean v) {
             if (!k.matches("on|(use|brand|good)_\\w+")) return;
             Data.prefs(MainActivity.this).edit().putBoolean(k, v).commit();
-            if (k.equals("on")) Data.startWatch(MainActivity.this, v ? "start" : "stop");
+            if (k.equals("on")) { Data.safetyNet(MainActivity.this); Data.startWatch(MainActivity.this, v ? "start" : "stop"); final Context c = getApplicationContext(); new Thread(new Runnable() { public void run() { Widget.draw(c); } }).start(); }
         }
         @JavascriptInterface public void update() {
             new Thread(new Runnable() { public void run() {

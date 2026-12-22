@@ -80,6 +80,7 @@ final class Data {
     /** Second safety net: Android itself wakes this every 15 minutes, also after a restart. */
     static void safetyNet(Context c) {
         android.app.job.JobScheduler j = (android.app.job.JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (!on(c)) { j.cancel(7); return; }                 // only checks when asked, so nothing may wake the phone
         j.schedule(new android.app.job.JobInfo.Builder(7, new ComponentName(c, Revive.class)).setPeriodic(15 * 60000L).setPersisted(true).build());
     }
     static boolean startWatch(Context c, String action) { return startWatch(c, action, -1); }

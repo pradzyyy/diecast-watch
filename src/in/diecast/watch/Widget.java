@@ -59,9 +59,8 @@ public class Widget extends AppWidgetProvider {
     private static String sub(Context c) {
         SharedPreferences p = Data.prefs(c); long last = p.getLong("last", 0), ended = p.getLong("ended", 0);
         if (WatchService.busy()) return WatchService.doing.isEmpty() ? "Checking now" : WatchService.doing;
-        if (!Data.on(c)) return "Paused";
         java.text.DateFormat f = android.text.format.DateFormat.getTimeFormat(c);
-        return ended > last ? "Couldn't check at " + f.format(new Date(ended)) : last == 0 ? "No checks yet" : "Checked " + f.format(new Date(last));
+        return ended > last ? "Couldn't check at " + f.format(new Date(ended)) : last == 0 ? (Data.on(c) ? "No checks yet" : "Tap refresh to check") : "Checked " + f.format(new Date(last));
     }
     static List<JSONObject> cars(Context c) throws JSONException {
         Update.load(c);
