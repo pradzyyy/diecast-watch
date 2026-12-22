@@ -24,6 +24,8 @@
   "https://www.flipkart.com/search?q={q}&marketplace=HYPERLOCAL"
  ],
  "tidy": [
+  "\\b(showroom|vintage|deluxe|racing|limited edition|castheads) premium cars?\\b",
+  "\\bdie[- ]?cast$",
   "\\bwith moving parts( (and|&) recycled zinc)?\\b",
   "\\b(race[- ]inspired|themed) packaging\\b",
   "\\bexclusive wheels\\b",

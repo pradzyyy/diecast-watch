@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
                     JSONObject st = all.optJSONObject(Core.KEYS[s]); int n = 0;
                     JSONObject items = st == null ? null : st.optJSONObject("items");
                     if (items != null && p.getBoolean("use_" + Core.KEYS[s], true)) for (Iterator<String> k = items.keys(); k.hasNext(); ) {
-                        JSONObject it = items.getJSONObject(k.next()); if (!it.optBoolean("inStock")) continue; n++;
+                        JSONObject it = items.getJSONObject(k.next()); if (!Core.here(it)) continue; n++;
                        
                         cars.add(new JSONObject().put("key", Core.key(it.optString("brand"), it.optString("name"))).put("good", Core.good(it.optString("brand"), it.optString("name"), Data.fav(c))).put("name", it.optString("name")).put("brand", it.optString("brand")).put("price", it.isNull("price") ? JSONObject.NULL : it.opt("price"))
                             .put("img", Core.str(it, "img")).put("store", Core.NAMES[s]).put("since", it.optLong("since")).put("fresh", now - it.optLong("since") < 86400000L)

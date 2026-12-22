@@ -19,4 +19,16 @@ with sync_playwright() as p:
         r=pg.evaluate(f"([s])=>({ex})(s)",[k]); print(k,r['total'],[(i['name'],i['brand'],i['price'],i['inStock'],bool(i['img'])) for i in r['items']])
         assert sorted((i['brand'],i['inStock']) for i in r['items'])==[('Hot Wheels',True),('Majorette',True),('Matchbox',False)],k
         if k=='instamart': print([i['url'] for i in r['items']]); assert r['items'][0]['url']=='https://www.swiggy.com/stores/instamart/item/G38G2T0GM0' and r['items'][0]['id'].startswith('hot wheels')
+    # sold-out cards: wording on the card, the store's own flag, and one with no button beside another brand's toy
+    def case(html,js=''):
+        pg.evaluate("h=>document.body.innerHTML='<div>'+h+'</div>'",html)
+        if js: pg.evaluate(js)
+        return {i['name']:i['inStock'] for i in pg.evaluate(f"([s])=>({ex})(s)",['instamart'])['items']}
+    A,B,C='Majorette Street Cars - Porsche 718','Majorette Renault Master','Majorette Ford Puma'
+    bare='<div class=x>'+m(1,A,True).replace('role="button"','').replace('data-testid="buttonpair-add"','').replace('aria-label="Add item to cart"','')+'</div>'
+    assert case(m(0,A,True).replace('<div>1 Piece</div>','<div>1 Piece</div><div>Sold Out</div>')+m(1,B,True))=={A:False,B:True}
+    flags="document.querySelectorAll('[role=button]').forEach((b,i)=>b['__reactFiber$x']={memoizedProps:{item:{productId:'G38G2T0GM'+i,variations:[{inventory:{inStock:%s}}]}},return:null})"
+    assert case(m(0,A,True)+m(1,B,True)+m(2,C,True)+m(3,'Majorette X9 Truck',True),flags%'i!=0')=={A:False,B:True,C:True,'Majorette X9 Truck':True}
+    assert all(case(m(0,A,True)+m(1,B,True)+m(2,C,True)+m(3,'Majorette X9 Truck',True),flags%'false').values())
+    r=case(bare+m(2,'Frendo Racer Toy',True)); print(r); assert not r.get(A)
     print('reader ok')

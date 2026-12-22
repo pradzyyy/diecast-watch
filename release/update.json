@@ -1,11 +1,11 @@
 {
- "level": 12,
+ "level": 13,
  "needs": 5,
- "app": 15,
- "apk": "23b7a4fb5921ddce38ad7a9e8fe872bd4785591946149c47b9af0185a5bee735",
+ "app": 16,
+ "apk": "9f5a4dc2aabed94c98658e73ac6278163dadd141b15a07343cfafc580a6a186e",
  "files": {
-  "extract.js": "55dca156635ee4aff7b34dc20ebe79085339343c59141575ad5d778a037a8239",
-  "rules.json": "bc08ce564831816b86b938152f2945641c2109bbf1e031fbb13a6fc7497a4bc9",
+  "extract.js": "61bb7222f106b9ddfa7d7389ecec1f5712a3dfab79323c43d7a8836d9ca8e505",
+  "rules.json": "1970c5738dd9fc14b5d59b8912288654d6600a159a9c082f2a64d6c4808bc97f",
   "ui.html": "6bd2884491cb0ed668e6fa2a83f38a685242dcf3d7683178d1ecc6b8887d6d8a"
  }
 }

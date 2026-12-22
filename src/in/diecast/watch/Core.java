@@ -46,7 +46,7 @@ final class Core {
             JSONObject items = !use[s] || state.optJSONObject(KEYS[s]) == null ? null : state.getJSONObject(KEYS[s]).optJSONObject("items");
             if (items != null) for (Iterator<String> k = items.keys(); k.hasNext(); ) {
                 JSONObject it = items.getJSONObject(k.next()); String b = it.optString("brand"), n = it.optString("name");
-                if (!it.optBoolean("inStock") || (goodOnly && !good(b, n, favourites))) continue;
+                if (!here(it) || (goodOnly && !good(b, n, favourites))) continue;
                 JSONObject had = m.get(key(b, n)), offer = new JSONObject().put("s", s).put("id", it.optString("id")).put("name", n).put("url", str(it, "url")).put("price", it.isNull("price") ? JSONObject.NULL : it.opt("price"));
                 if (had == null) m.put(key(b, n), had = new JSONObject(it.toString()).put("offers", new JSONArray()));
                 else had.put("since", Math.max(had.optLong("since"), it.optLong("since"))).put("alerted", had.optBoolean("alerted") || it.optBoolean("alerted")).put("img", str(had, "img").isEmpty() ? str(it, "img") : str(had, "img"));
@@ -106,6 +106,8 @@ final class Core {
     static boolean asksLogin(String page) { return login.matcher(page).find(); }
     /** With no address words saved, a page counts as set up once it stops asking for a location. */
     static boolean areaSet(String page, String words) { return words.trim().isEmpty() ? page.trim().length() > 20 && !noArea.matcher(page).find() : inArea(page, words); }
+    /** Can be bought right now: hidden as soon as one check doesn't find it, though it takes a few to count as gone (and so as back again). */
+    static boolean here(JSONObject it) { return it.optBoolean("inStock") && it.optInt("misses") == 0; }
     static JSONObject child(JSONObject o, String k) throws JSONException {
         JSONObject c = o.optJSONObject(k);
         if (c == null) { c = new JSONObject(); o.put(k, c); }
@@ -127,7 +129,7 @@ final class Core {
             JSONObject old = items.optJSONObject(id);
             boolean in = it.optBoolean("inStock");
             boolean was = old != null && old.optBoolean("inStock"), ever = old != null && old.optBoolean("ever");
-            if (!in && old != null) continue;
+            if (!in && old != null) { old.put("inStock", false).put("misses", MISSES); continue; }   // the store says it's sold out
             JSONObject n = new JSONObject(it.toString());
             if (str(n, "img").isEmpty() && old != null) n.put("img", str(old, "img"));
             n.put("ever", in || ever).put("misses", 0).put("since", was ? old.optLong("since") : now)
@@ -136,10 +138,17 @@ final class Core {
             if (in && !was && ready.optBoolean(it.getString("brand")))
                 alerts.add(new JSONObject(n.toString()).put("kind", ever ? "Back in stock" : "New"));
         }
+        // Far fewer cars than last time usually means the page only half loaded. It's believed the second time.
+        Set<String> thin = new HashSet<String>(); JSONObject low = child(store, "low");
+        for (String b : brands) {
+            int had = 0, now2 = 0;
+            for (Iterator<String> k = items.keys(); k.hasNext(); ) { JSONObject it = items.getJSONObject(k.next()); if (it.optBoolean("inStock") && b.equals(it.optString("brand"))) { had++; if (seen.containsKey(it.optString("id"))) now2++; } }
+            if (had >= 8 && now2 * 2 < had && !low.optBoolean(b)) { thin.add(b); low.put(b, true); } else low.put(b, false);
+        }
         for (Iterator<String> k = items.keys(); k.hasNext(); ) {
             String id = k.next();
             JSONObject it = items.getJSONObject(id), s = seen.get(id);
-            if (!it.optBoolean("inStock") || !brands.contains(it.optString("brand")) || (s != null && s.optBoolean("inStock"))) continue;
+            if (thin.contains(it.optString("brand")) || !it.optBoolean("inStock") || !brands.contains(it.optString("brand")) || (s != null && s.optBoolean("inStock"))) continue;
             int m = it.optInt("misses") + 1;
             it.put("misses", m);
             if (m >= MISSES) it.put("inStock", false);

@@ -150,7 +150,7 @@ public class WatchService extends Service {
                 JSONObject items = o == s || !Data.prefs(this).getBoolean("use_" + Core.KEYS[o], true) || all.optJSONObject(Core.KEYS[o]) == null ? null : all.getJSONObject(Core.KEYS[o]).optJSONObject("items");
                 if (items != null) for (Iterator<String> k = items.keys(); k.hasNext(); ) {
                     JSONObject it = items.getJSONObject(k.next());
-                    if (it.optBoolean("inStock") && key.equals(Core.key(it.optString("brand"), it.optString("name")))) also.add(Core.NAMES[o]);
+                    if (Core.here(it) && key.equals(Core.key(it.optString("brand"), it.optString("name")))) also.add(Core.NAMES[o]);
                 }
             }
             post(a.getString("kind") + " on " + Core.NAMES[s] + (also.isEmpty() ? "" : ", also on " + Core.join(also)), a.getString("brand") + " " + Core.tidy(a.getString("brand"), a.getString("name")) + (a.isNull("price") ? "" : ", ₹" + Math.round(a.optDouble("price"))),

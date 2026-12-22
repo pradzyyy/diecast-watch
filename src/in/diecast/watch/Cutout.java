@@ -2,13 +2,14 @@ package in.diecast.watch;
 
 /** Lifts a product off its plain white background. Plain Java so it can be tested off the phone. */
 final class Cutout {
-    /** Clears the white that touches the edges, in place. Returns {left, top, right, bottom} of what's left. */
+    /** Clears the white that touches the edges, in place. Returns {left, top, right, bottom} of what's left, or null (nothing changed) if there's no white background. */
     static int[] clear(int[] p, int w, int h) {
         boolean[] gone = new boolean[w * h]; int[] q = new int[w * h]; int head = 0, tail = 0;
         for (int i = 0; i < w * h; i++) {
             int x = i % w, y = i / w;
             if ((x == 0 || y == 0 || x == w - 1 || y == h - 1) && white(p[i], 234)) { gone[i] = true; q[tail++] = i; }
         }
+        if (tail < (w + h) * 1.2) return null;       // under 60% of the edge is white: a photo of a scene, not a product on white
         while (head < tail) {
             int i = q[head++], x = i % w;
             for (int k = 0; k < 4; k++) {

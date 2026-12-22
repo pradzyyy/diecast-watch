@@ -20,24 +20,32 @@ async (store) => {
       return btns.map(b => {
         let c = b;
         for (let i = 0; i < 12 && c.parentElement; i++) {
-          if (/hot ?wheels|majorette|matchbox/i.test(c.innerText) && /(^|\n)₹?\s*\d[\d,]*(\.\d+)?\s*(\n|$)/.test(c.innerText)) break;
+          // a card has its own price and photo; going further would pick up the name of the card next door
+          if (/(^|\n)₹?\s*\d[\d,]*(\.\d+)?\s*(\n|$)/.test(c.innerText) && (c.querySelector('img') || /hot ?wheels|majorette|matchbox/i.test(c.innerText))) break;
           if ([...c.parentElement.querySelectorAll(sel)].filter(x => !x.querySelector(sel)).length > 1) break;
           c = c.parentElement;
         }
         // the page keeps each product's ID in its own data; it makes the link to that exact car
-        let f = b[Object.keys(b).find(k => /^__react(InternalInstance|Fiber)/.test(k))], pid = null;
+        let f = b[Object.keys(b).find(k => /^__react(InternalInstance|Fiber)/.test(k))], pid = null, stock = null;
         for (let i = 0; i < 25 && f && !pid; i++, f = f.return) {
           const p = f.memoizedProps || {};
-          for (const o of [p.item, p.data, p.product]) if (!pid && o && /^[A-Z0-9]{8,14}$/.test(o.productId || '')) pid = o.productId;
+          for (const o of [p.item, p.data, p.product]) if (!pid && o && /^[A-Z0-9]{8,14}$/.test(o.productId || '')) {
+            pid = o.productId;
+            const says = v => { if (!v) return null; for (const x of [v, v.inventory || {}]) { if (typeof x.inStock === 'boolean') return x.inStock; if (typeof x.isAvail === 'boolean') return x.isAvail; for (const k of ['soldOut', 'isSoldOut', 'outOfStock']) if (typeof x[k] === 'boolean') return !x[k]; } return null; };
+            const v = Array.isArray(o.variations) ? o.variations.map(says).filter(x => x !== null) : [];
+            stock = says(o) === false ? false : v.length ? v.some(x => x) : says(o);
+          }
         }
-        return { el: c, id: null, pid, add: !/notify/i.test(b.getAttribute('aria-label') || '') };
+        return { el: c, id: null, pid, stock, add: !/notify|sold ?out|out of stock/i.test((b.getAttribute('aria-label') || '') + ' ' + b.innerText) && b.getAttribute('aria-disabled') !== 'true' && !/sold ?out|out of stock|notify me|currently unavailable/i.test(c.innerText || '') };
       });
     },
   }[store];
   const found = {}, els = {};
   const photo = el => [...el.querySelectorAll('img')].map(i => i.currentSrc || i.src)
     .find(s => /^https/.test(s) && /cms\/product|product_variant|media\/uploads|flixcart\.com\/image|instamart|swiggy/i.test(s) && !/icon|eta-|\.svg/i.test(s));
-  const read = () => cards().forEach(c => {
+  // the store's own stock flag is believed, unless it would mean that every single card is sold out
+  const read = () => { const all = cards(), trust = all.some(c => c.stock) || all.length < 4; all.forEach(c => {
+    if (trust && c.stock === false) c.add = false;
     const lines = (c.el.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
     const i = lines.findIndex(l => /^(hot ?wheels|majorette|matchbox)\b/i.test(l));
     if (i < 0) return;
@@ -53,7 +61,7 @@ async (store) => {
     els[id] = c.el;
     found[id] = { id, name, brand, price: nums.length ? Math.min(...nums) : null, inStock,
       img: photo(c.el) || found[id]?.img || null, url: c.url || (c.pid ? 'https://www.swiggy.com/stores/instamart/item/' + c.pid : null) };
-  });
+  }); };
   const scrollers = () => [document.scrollingElement, ...[...document.querySelectorAll('div,main')]
     .filter(e => e.scrollHeight > e.clientHeight + 300 && /(auto|scroll)/.test(getComputedStyle(e).overflowY))];
   for (let i = 0; i < 20 && !cards().length; i++) await sleep(700);

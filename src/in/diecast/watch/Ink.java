@@ -108,7 +108,15 @@ final class Ink {
         int pw = Math.max(1, Math.round(b.getWidth() * f)), ph = Math.max(1, Math.round(b.getHeight() * f));
         Bitmap s = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888); new Canvas(s).drawBitmap(b, null, new Rect(0, 0, pw, ph), new Paint(Paint.FILTER_BITMAP_FLAG));
         int[] px = new int[pw * ph]; s.getPixels(px, 0, pw, 0, 0, pw, ph);
-        int[] r = Cutout.clear(px, pw, ph); s.setPixels(px, 0, pw, 0, 0, pw, ph);
+        int[] r = Cutout.clear(px, pw, ph);
+        if (r == null) {                                       // a scene fills the whole tile instead
+            float d = d(c), tw = w + 18 * d, th = h + 16 * d, z = Math.max(tw / b.getWidth(), th / b.getHeight());
+            BitmapShader fill = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); Matrix m = new Matrix(); m.setScale(z, z);
+            m.postTranslate(x - b.getWidth() * z / 2, y - b.getHeight() * z / 2); fill.setLocalMatrix(m);
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG); p.setShader(fill);
+            k.drawRoundRect(new RectF(x - tw / 2, y - th / 2, x + tw / 2, y + th / 2), 18 * d, 18 * d, p); return;
+        }
+        s.setPixels(px, 0, pw, 0, 0, pw, ph);
         float z = Math.min(w / (r[2] - r[0]), h / (r[3] - r[1])), zw = (r[2] - r[0]) * z / 2, zh = (r[3] - r[1]) * z / 2;
         k.drawBitmap(s, new Rect(r[0], r[1], r[2], r[3]), new RectF(x - zw, y - zh, x + zw, y + zh), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
     }
