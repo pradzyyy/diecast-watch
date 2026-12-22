@@ -27,6 +27,12 @@ final class Data {
         } catch (IOException e) { android.util.Log.e("diecast", "save", e); }
         c.sendBroadcast(new Intent(CHANGED).setPackage(c.getPackageName()));
     }
+    /** The last few things the watcher did, shown in Settings. */
+    static synchronized void log(Context c, String t) {
+        String all = new java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.ENGLISH).format(new java.util.Date()) + "  " + t + "\n" + prefs(c).getString("log", "");
+        String[] l = all.split("\n"); StringBuilder b = new StringBuilder(); for (int i = 0; i < Math.min(60, l.length); i++) b.append(l[i]).append("\n");
+        prefs(c).edit().putString("log", b.toString()).apply();
+    }
     static String text(InputStream in) throws IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream(); copy(in, b); return b.toString("UTF-8");
     }
@@ -76,10 +82,10 @@ final class Data {
         android.app.job.JobScheduler j = (android.app.job.JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         j.schedule(new android.app.job.JobInfo.Builder(7, new ComponentName(c, Revive.class)).setPeriodic(15 * 60000L).setPersisted(true).build());
     }
-    static void startWatch(Context c, String action) { startWatch(c, action, -1); }
-    static void startWatch(Context c, String action, int store) {
+    static boolean startWatch(Context c, String action) { return startWatch(c, action, -1); }
+    static boolean startWatch(Context c, String action, int store) {
         Intent i = new Intent(c, WatchService.class).setAction(action).putExtra("store", store);
-        try { Context.class.getMethod("startForegroundService", Intent.class).invoke(c, i); }
-        catch (Exception e) { android.util.Log.e("diecast", "start", e); }
+        try { Context.class.getMethod("startForegroundService", Intent.class).invoke(c, i); return true; }
+        catch (Exception e) { android.util.Log.e("diecast", "start", e); log(c, "Android didn't let a check start"); return false; }
     }
 }

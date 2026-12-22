@@ -16,7 +16,7 @@ import org.json.*;
  */
 final class Update {
     static final String BASE = "https://raw.githubusercontent.com/pradzyyy/diecast-watch/main/release/";
-    static final int BUNDLED = 8;          // level of the files shipped inside this app
+    static final int BUNDLED = 10;          // level of the files shipped inside this app
     static final String[] FILES = {"extract.js", "rules.json", "ui.html"};
 
     static int code(Context c) { try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }

@@ -14,35 +14,38 @@ import org.json.*;
 
 /** Keeps running with a quiet notification, and reads the stores on a timer. */
 public class WatchService extends Service {
-    static volatile boolean busy, alive;
-    private static final Set<Integer> queue = Collections.synchronizedSet(new LinkedHashSet<Integer>());
+    static volatile boolean alive;
+    static final Turn turn = new Turn();
+    static boolean busy() { return turn.busy(SystemClock.elapsedRealtime()); }
     static volatile String doing = "";
     private static final int W = 1280, H = 1800;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private volatile boolean stop;
+    private volatile int run, mute;
     private WebView web; private Presentation window; private VirtualDisplay display; private ImageReader reader;
     private String script;
 
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onCreate() { super.onCreate(); Update.load(this); alive = true; Data.channels(this); }
-    @Override public void onDestroy() { stop = true; alive = false; super.onDestroy(); }
-    @Override public void onTaskRemoved(Intent i) { if (Data.on(this) && !busy) schedule(Math.min(60000L, Data.minutes(this) * 60000L)); }
+    @Override public void onDestroy() { turn.cancel(); doing = ""; alive = false; super.onDestroy(); }
+    @Override public void onTaskRemoved(Intent i) { if (Data.on(this) && !busy()) schedule(60000L); }
 
     @Override public int onStartCommand(Intent in, int flags, int id) {
         startForeground(1, status("Watching for new cars"));
         String a = in == null ? "start" : in.getAction();
-        if ("stop".equals(a)) { stop = true; queue.clear(); schedule(0); stopForeground(true); stopSelf(); return START_NOT_STICKY; }
-        if (Data.on(this)) schedule(Data.minutes(this) * 60000L);
+        if ("stop".equals(a)) { turn.cancel(); doing = ""; schedule(0); stopForeground(true); stopSelf(); Data.log(this, "Paused"); return START_NOT_STICKY; }
+        SharedPreferences p = Data.prefs(this); boolean on = Data.on(this), once = "once".equals(a);
         int only = in == null ? -1 : in.getIntExtra("store", -1), hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        long since = System.currentTimeMillis() - Data.prefs(this).getLong("last", 0);
-        boolean due = "once".equals(a) || (Data.on(this) && hour >= 7 && since > ("tick".equals(a) ? 5 : Data.minutes(this)) * 60000L);
-        if (only >= 0) queue.add(only);
-        else if (due) for (int s = 0; s < Core.KEYS.length; s++) queue.add(s);
-        if (!busy && !queue.isEmpty()) {
-            busy = true; stop = false;
-            new Thread(new Runnable() { public void run() { check(); } }).start();
-        } else if (!busy && !Data.on(this)) { stopForeground(true); stopSelf(); }
-        return Data.on(this) ? START_STICKY : START_NOT_STICKY;
+        long now = System.currentTimeMillis();
+        int r = 0;
+        if (only >= 0 || once || Turn.due(on, hour, now, p.getLong("started", p.getLong("last", 0)), p.getLong("ended", p.getLong("last", 0)), Data.minutes(this))) r = turn.ask(only, Core.KEYS.length, SystemClock.elapsedRealtime());
+        if (r > 0) {
+            final int mine = r; run = r;
+            if (only < 0) p.edit().putLong("started", now).commit();
+            Data.log(this, only >= 0 ? "Checking " + Core.NAMES[only] : once ? "Check started by you" : "Check started");
+            new Thread(new Runnable() { public void run() { check(mine); } }).start();
+        } else if (!busy() && !on) { stopForeground(true); stopSelf(); }
+        if (on) schedule(Turn.wait(hour, now, p.getLong("started", 0), Data.minutes(this)));
+        return on ? START_STICKY : START_NOT_STICKY;
     }
     private void schedule(long wait) {
         AlarmManager m = (AlarmManager) getSystemService(ALARM_SERVICE);
@@ -59,47 +62,61 @@ public class WatchService extends Service {
         doing = t;
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, status(t));
         sendBroadcast(new Intent(Data.CHANGED).setPackage(getPackageName()));
+        Widget.note(this);
     }
+    private boolean live(int r) { return turn.live(r, SystemClock.elapsedRealtime()); }
 
-    private void check() {
+    private void check(int r) {
         PowerManager.WakeLock lock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "diecast:check");
-        lock.acquire(14 * 60000L);
-        long bytes = TrafficStats.getUidRxBytes(android.os.Process.myUid());
-        int full = 0;
+        lock.setReferenceCounted(false); lock.acquire(5 * 60000L);
+        long bytes = TrafficStats.getUidRxBytes(android.os.Process.myUid()), from = SystemClock.elapsedRealtime();
+        int good = 0, bad = 0; boolean whole = turn.whole();
         try {
-            Update.check(this, false);
+            say("Checking now"); mute = 0;
+            try { Update.check(this, false); } catch (Throwable e) { android.util.Log.w("diecast", "update", e); }
             script = Update.asset(this, "extract.js");
-            onUi(new Callable<Object>() { public Object call() { open(); return null; } }, 20);
-            while (!stop) {
-                int s; synchronized (queue) { Iterator<Integer> q = queue.iterator(); if (!q.hasNext()) break; s = q.next(); q.remove(); full++; }
-                if (Data.prefs(this).getBoolean("use_" + Core.KEYS[s], true)) { say("Checking " + Core.NAMES[s]); store(s); }
+            onUi(new Callable<Object>() { public Object call() { close(); open(); return null; } }, 20);
+            for (int s; (s = turn.next(r, SystemClock.elapsedRealtime())) >= 0; ) {
+                if (!Data.prefs(this).getBoolean("use_" + Core.KEYS[s], true)) continue;
+                lock.acquire(12 * 60000L);                     // renewed for every store, so a slow check isn't cut off when the screen is off
+                say("Checking " + Core.NAMES[s]); long t = SystemClock.elapsedRealtime();
+                String why = store(r, s);
+                if (!live(r)) break;
+                if (why.isEmpty()) good++; else bad++;
+                Data.log(this, Core.NAMES[s] + ": " + (why.isEmpty() ? "read" : why) + ", " + (SystemClock.elapsedRealtime() - t) / 1000 + "s");
             }
-        } catch (Exception e) { android.util.Log.e("diecast", "check", e);
+        } catch (Throwable e) { android.util.Log.e("diecast", "check", e); Data.log(this, "Check failed: " + e);
         } finally {
-            try { onUi(new Callable<Object>() { public Object call() { close(); return null; } }, 20); } catch (Exception e) { }
-            if (full >= Core.KEYS.length) Data.prefs(this).edit().putLong("last", System.currentTimeMillis())
-                .putLong("bytes", TrafficStats.getUidRxBytes(android.os.Process.myUid()) - bytes).apply();
-            Widget.draw(this, true);
-            busy = false; doing = "";
-            if (Data.on(this) && !stop) say("Watching. Last check " + android.text.format.DateFormat.getTimeFormat(this).format(new Date()));
-            else ui.post(new Runnable() { public void run() { if (!busy && !Data.on(WatchService.this)) { stopForeground(true); stopSelf(); } } });
-            sendBroadcast(new Intent(Data.CHANGED).setPackage(getPackageName()));
+            if (turn.live(r, SystemClock.elapsedRealtime())) {
+                try { onUi(new Callable<Object>() { public Object call() { close(); return null; } }, 20); } catch (Exception e) { }
+                long now = System.currentTimeMillis(); SharedPreferences.Editor e = Data.prefs(this).edit();
+                if (whole) { e.putLong("ended", now); if (good > 0) e.putLong("last", now).putLong("bytes", TrafficStats.getUidRxBytes(android.os.Process.myUid()) - bytes); }
+                e.commit();
+                Data.log(this, "Finished, " + good + " of " + (good + bad) + " stores read in " + Math.max(1, (SystemClock.elapsedRealtime() - from) / 60000) + " min");
+                turn.done(r); doing = "";
+                if (Data.on(this)) say(good > 0 || bad == 0 ? "Watching. Last check " + android.text.format.DateFormat.getTimeFormat(this).format(new Date()) : "Couldn't read the stores, will try again"); 
+                else ui.post(new Runnable() { public void run() { if (!busy() && !Data.on(WatchService.this)) { stopForeground(true); stopSelf(); } } });
+                doing = "";
+                sendBroadcast(new Intent(Data.CHANGED).setPackage(getPackageName()));
+                try { Widget.draw(this); Widget.photos(this); } catch (Throwable t) { android.util.Log.w("diecast", "widget", t); }
+            }
             if (lock.isHeld()) lock.release();
         }
     }
-    private void store(int s) throws JSONException {
+    /** Returns why it couldn't be read, or nothing if it went well. */
+    private String store(int r, int s) throws JSONException {
         JSONObject all = Data.state(this), st = Core.child(all, Core.KEYS[s]);
-        List<JSONObject> alerts = new ArrayList<JSONObject>();
+        List<JSONObject> alerts = new ArrayList<JSONObject>(); String problem = "";
         try {
             Set<String> brands = new HashSet<String>();
-            JSONArray read = read(s, null, brands);
+            JSONArray read = read(r, s, null, brands);
             JSONObject draft = new JSONObject(st.toString());
             long now = System.currentTimeMillis();
             alerts = Core.update(draft, read, brands, now);
             if (!alerts.isEmpty()) {                       // look twice before alerting
                 Set<String> need = new HashSet<String>(), confirmed = new HashSet<String>();
                 for (JSONObject a : alerts) need.add(a.getString("brand"));
-                JSONArray again = read(s, need, new HashSet<String>());
+                JSONArray again = read(r, s, need, new HashSet<String>());
                 for (int i = 0; i < again.length(); i++) if (again.getJSONObject(i).optBoolean("inStock")) confirmed.add(again.getJSONObject(i).getString("id"));
                 Set<String> doubt = new HashSet<String>();
                 for (JSONObject a : alerts) if (!confirmed.contains(a.getString("id"))) doubt.add(a.getString("id"));
@@ -111,19 +128,21 @@ public class WatchService extends Service {
             st = draft;
             st.put("fails", 0).put("checked", now).put("problem", "");
         } catch (Exception e) {
-            if (stop) return;
-            String why = e instanceof Problem ? e.getMessage() : "Couldn't load";
+            if (!live(r)) return "Stopped";
+            problem = e instanceof Problem ? e.getMessage() : "Couldn't load";
             int f = st.optInt("fails") + 1;
-            st.put("fails", f).put("problem", why);
-            if (f == 4 && st.has("checked")) post(Core.NAMES[s] + " isn't being checked", why + ". Tap to open the app and fix it.", null, null, ("f" + s).hashCode());
+            st.put("fails", f).put("problem", problem);
+            if (f == 4 && st.has("checked")) post(Core.NAMES[s] + " isn't being checked", problem + ". Tap to open the app and fix it.", null, null, ("f" + s).hashCode());
         }
+        if (!live(r)) return "Stopped";
         all.put(Core.KEYS[s], st);
         Data.save(this, all);
-        if (!alerts.isEmpty()) Widget.draw(this);
+        Widget.draw(this);
         if (Data.prefs(this).getBoolean("good_alerts", false))
             for (Iterator<JSONObject> i = alerts.iterator(); i.hasNext(); ) { JSONObject a = i.next(); if (!Core.good(a.getString("brand"), a.getString("name"), Data.fav(this))) i.remove(); }
         int n = 0;
         for (JSONObject a : alerts) {
+            live(r);                                          // photos can take a while
             if (n++ == 8) { post((alerts.size() - 8) + " more on " + Core.NAMES[s], "Tap to see them all in the app.", null, null, ("m" + s).hashCode()); break; }
             String key = Core.key(a.getString("brand"), a.getString("name"));
             Collection<String> also = new LinkedHashSet<String>();
@@ -138,6 +157,7 @@ public class WatchService extends Service {
                 open(s, a),
                 Data.photo(this, Core.str(a, "img")), key.hashCode());
         }
+        return problem;
     }
     private Intent open(int s, JSONObject a) {
         return new Intent(this, OpenActivity.class).putExtra("store", s).putExtra("url", Core.link(s, a)).putExtra("name", a.optString("brand") + " " + Core.tidy(a.optString("brand"), a.optString("name")));
@@ -154,7 +174,7 @@ public class WatchService extends Service {
     static final class Problem extends Exception { Problem(String m) { super(m); } }
 
     /** Reads every brand (or only some) at one store. ok receives the brands that were read properly. */
-    private JSONArray read(int s, Set<String> only, Set<String> ok) throws Exception {
+    private JSONArray read(int r, int s, Set<String> only, Set<String> ok) throws Exception {
         String area = Data.area(this);
         if (s == 0 || s == 2) {
             load(Core.home(s)); boolean here = false;
@@ -164,21 +184,21 @@ public class WatchService extends Service {
         Map<String, JSONObject> merged = new LinkedHashMap<String, JSONObject>();
         boolean works = false; String says = ""; List<String> empty = new ArrayList<String>();
         for (int b = 0; b < Core.BRANDS.length; b++) {
-            if (stop) throw new Problem("Stopped");
+            if (!live(r)) throw new Problem("Stopped");
             String brand = Core.BRANDS[b];
             if (!Data.prefs(this).getBoolean("brand_" + b, true) || (only != null && !only.contains(brand))) continue;
             load(Core.search(s, b)); Thread.sleep(5000);
             js("window.__dw=null;(" + script + ")('" + Core.KEYS[s] + "').then(function(r){window.__dw=JSON.stringify(r)},function(e){window.__dw='ERR'});1");
             String out = "";
-            for (int i = 0; i < 100 && out.isEmpty() && !stop; i++) { Thread.sleep(1000); out = js("window.__dw||''"); }
+            for (long end = SystemClock.elapsedRealtime() + 90000; out.isEmpty() && live(r) && SystemClock.elapsedRealtime() < end; ) { Thread.sleep(1000); out = js("window.__dw||''"); }
             String page = js("document.body?document.body.innerText.slice(0,3000):''"), url = js("location.href");
             if (s == 4 && url.contains("hyperlocal-preview")) throw new Problem("Set your area");
             if (Core.asksLogin(page)) throw new Problem("Log in to this store");
             if ((s == 1 || s == 3) && !Core.areaSet(page, area)) throw new Problem("Set your area");
             if (!out.startsWith("{")) throw new Problem("Couldn't load");
-            JSONObject r = new JSONObject(out);
-            if (r.optInt("total") > 0) { works = true; ok.add(brand); } else { empty.add(brand); says = page.replaceAll("\\s+", " ").trim(); }
-            JSONArray items = r.getJSONArray("items");
+            JSONObject got = new JSONObject(out);
+            if (got.optInt("total") > 0) { works = true; ok.add(brand); } else { empty.add(brand); says = page.replaceAll("\\s+", " ").trim(); }
+            JSONArray items = got.getJSONArray("items");
             for (int i = 0; i < items.length(); i++) {
                 JSONObject it = items.getJSONObject(i), had = merged.get(it.getString("id"));
                 if (had == null || (!had.optBoolean("inStock") && it.optBoolean("inStock"))) merged.put(it.getString("id"), it);
@@ -248,7 +268,11 @@ public class WatchService extends Service {
                 done.countDown();
             } });
         } });
-        done.await(15, TimeUnit.SECONDS);
+        if (done.await(15, TimeUnit.SECONDS)) mute = 0;
+        else if (++mute >= 2) {                                // the page has hung, so start over with a fresh one
+            mute = 0; onUi(new Callable<Object>() { public Object call() { close(); return null; } }, 10);
+            throw new Problem("Page stopped responding");
+        }
         return out[0];
     }
     private void onUi(final Callable<Object> job, int seconds) throws Exception {

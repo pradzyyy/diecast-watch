@@ -33,4 +33,11 @@ public class T {
     u[3]=true; L=Core.latest(z,u,false,""); eq(L.get(0).optString("where"),"BigBasket +1");
     eq(""+Core.pick(Core.latest(z,u,false,""),-1,0,0).get(0).optInt("price"),"179"); eq(""+Core.pick(Core.latest(z,u,false,""),-1,0,0).size(),"1"); eq(""+Core.pick(L,2,-1,0).size(),"0");
     eq(Core.pick(Core.latest(z,u,false,""),-1,-1,1).get(1).optString("id"),"p"); eq(Core.pick(Core.latest(z,u,false,""),-1,-1,2).get(1).optString("id"),"p"); eq(Core.pick(Core.latest(z,u,false,""),0,3,3).get(1).optString("id"),"p");
+    long M=60000; Turn t=new Turn(); int r1=t.ask(-1,5,0); if(r1!=1) throw new AssertionError(); int seen=0; long up=0;
+    while(t.next(r1,up)>=0){ seen++; up+=4*M-1; if(t.ask(-1,5,up)!=0) throw new AssertionError("second run"); }   // slow stores, with the timer firing at every one
+    eq(""+seen,"5"); if(!t.done(r1)||t.busy(up)) throw new AssertionError(); int r2=t.ask(-1,5,up); t.next(r2,up); if(t.ask(-1,5,up+3*M)!=0) throw new AssertionError();
+    int r3=t.ask(-1,5,up+5*M); if(r3!=3||t.live(r2,up+5*M)||t.done(r2)||t.next(r2,up+5*M)!=-1||!t.live(r3,up+5*M)) throw new AssertionError("stuck");   // a frozen check is replaced, and can't touch the new one
+    t.cancel(); if(t.live(r3,up)) throw new AssertionError(); int r4=t.ask(2,5,up); eq(t.next(r4,up)+" "+t.next(r4,up)+t.whole(),"2 -1false");
+    long N=1000*M; String d=""; for(long[] q:new long[][]{{15,14},{14,10},{3,20},{1,20},{40,30}}) d+=Turn.due(true,11,N,N-q[0]*M,N-q[1]*M,15)?"y":"n"; eq(d,"ynyny"); if(Turn.due(true,3,N,0,0,15)||Turn.due(false,11,N,0,0,15)) throw new AssertionError();
+    eq(Turn.wait(11,N,N,15)/M+" "+Turn.wait(11,N,N-10*M,15)/M+" "+Turn.wait(11,N,0,15)/M+" "+Turn.wait(3,N,0,15)/M,"15 5 1 15");
     System.out.println("logic ok"); } }

@@ -12,7 +12,7 @@ import org.json.*;
 /** Home screen widget: every car in stock in a scrolling grid, newest first. */
 public class Widget extends AppWidgetProvider {
     @Override public void onReceive(final Context c, Intent i) {
-        if ("check".equals(i.getAction())) { Data.startWatch(c, "once"); return; }
+        if ("check".equals(i.getAction())) { if (!Data.startWatch(c, "once")) android.widget.Toast.makeText(c, "Android blocked the check. Open Garage and tap Check now.", 1).show(); return; }
         if ("pick".equals(i.getAction())) {
             String k = i.getStringExtra("k"); int v = i.getIntExtra("v", -1); SharedPreferences.Editor e = Data.prefs(c).edit();
             if ("open".equals(k)) e.putInt("w_open", Data.prefs(c).getInt("w_open", 0) == v ? 0 : v);
@@ -29,17 +29,39 @@ public class Widget extends AppWidgetProvider {
         new Thread(new Runnable() { public void run() { try { draw(c); } finally { r.finish(); } } }).start();
     }
     /** Redraws every copy. Call off the main thread, since photos may need downloading. */
-    static void draw(Context c) { draw(c, false); }
-    static synchronized void draw(Context c, boolean fetch) {
+    static synchronized void draw(Context c) {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             int[] ids = m.getAppWidgetIds(new ComponentName(c, Widget.class));
             if (ids == null || ids.length == 0) return;
             List<JSONObject> cars = cars(c); int n = cars.size();
             for (int id : ids) m.updateAppWidget(id, view(c, n, id, m.getAppWidgetOptions(id)));
-            if (fetch) for (JSONObject it : cars) Data.photo(c, Core.str(it, "img"));   // ready before the person scrolls
             m.notifyAppWidgetViewDataChanged(ids, R.id.grid);
         } catch (Exception e) { android.util.Log.e("diecast", "widget", e); }
+    }
+    /** Downloads any missing photos, so they're ready before the person scrolls. */
+    static void photos(Context c) throws JSONException {
+        AppWidgetManager m = AppWidgetManager.getInstance(c); int[] ids = m.getAppWidgetIds(new ComponentName(c, Widget.class));
+        if (ids == null || ids.length == 0) return;
+        for (JSONObject it : cars(c)) Data.photo(c, Core.str(it, "img"));
+        m.notifyAppWidgetViewDataChanged(ids, R.id.grid);
+    }
+    /** Only the line under the title, so a tap on refresh shows straight away. */
+    static synchronized void note(Context c) {
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(c); int[] ids = m.getAppWidgetIds(new ComponentName(c, Widget.class));
+            if (ids == null || ids.length == 0) return;
+            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget); int n = cars(c).size(); String sub = sub(c);
+            v.setImageViewBitmap(R.id.title, Ink.head(c, n, sub, Ink.ice(c))); v.setContentDescription(R.id.title, n + " cars in stock. " + sub);
+            m.partiallyUpdateAppWidget(ids, v);
+        } catch (Exception e) { android.util.Log.w("diecast", "widget note", e); }
+    }
+    private static String sub(Context c) {
+        SharedPreferences p = Data.prefs(c); long last = p.getLong("last", 0), ended = p.getLong("ended", 0);
+        if (WatchService.busy()) return WatchService.doing.isEmpty() ? "Checking now" : WatchService.doing;
+        if (!Data.on(c)) return "Paused";
+        java.text.DateFormat f = android.text.format.DateFormat.getTimeFormat(c);
+        return ended > last ? "Couldn't check at " + f.format(new Date(ended)) : last == 0 ? "No checks yet" : "Checked " + f.format(new Date(last));
     }
     static List<JSONObject> cars(Context c) throws JSONException {
         Update.load(c);
@@ -80,7 +102,7 @@ public class Widget extends AppWidgetProvider {
         int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0); boolean small = h > 0 && h < 130;
         long last = Data.prefs(c).getLong("last", 0);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        String sub = !Data.on(c) ? "Paused" : last == 0 ? "No checks yet" : "Checked " + android.text.format.DateFormat.getTimeFormat(c).format(new Date(last));
+        String sub = sub(c);
         v.setContentDescription(R.id.title, count + " cars in stock. " + sub);
         String none = last == 0 ? "Cars in stock show up here" : "No cars match these filters";
         v.setImageViewBitmap(R.id.none, Ink.label(c, none, false, 14, Ink.MUTE)); v.setContentDescription(R.id.none, none);

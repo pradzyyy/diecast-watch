@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
             return i;
         } });
         showScreen(); install(getIntent());
-        if (Data.on(this) && !WatchService.alive) Data.startWatch(this, "start");
+        if (Data.on(this)) Data.startWatch(this, "start");
     }
     private void showScreen() { shown = Update.level(this); web.loadDataWithBaseURL("file:///android_asset/", Update.asset(this, "ui.html"), "text/html", "utf-8", null); }
     private int shown;
@@ -78,8 +78,8 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject();
             try {
                 Context c = MainActivity.this; SharedPreferences p = Data.prefs(c); JSONObject all = Data.state(c);
-                o.put("on", Data.on(c)).put("busy", WatchService.busy).put("doing", WatchService.doing).put("last", p.getLong("last", 0))
-                    .put("bytes", p.getLong("bytes", 0) > 0 ? Formatter.formatShortFileSize(c, p.getLong("bytes", 0)) : "").put("minutes", Data.minutes(c)).put("area", Data.area(c)).put("fav", Data.fav(c)).put("version", Update.version(c)).put("update", Update.ready(c)).put("goodView", p.getBoolean("good_view", false)).put("vstore", p.getString("view_store", "")).put("vsort", p.getString("view_sort", "0")).put("frost", Ink.ice(c)).put("goodAlerts", p.getBoolean("good_alerts", false))
+                o.put("on", Data.on(c)).put("busy", WatchService.busy()).put("doing", WatchService.doing).put("last", p.getLong("last", 0))
+                    .put("ended", p.getLong("ended", 0)).put("next", p.getLong("started", 0) + Data.minutes(c) * 60000L).put("bytes", p.getLong("bytes", 0) > 0 ? Formatter.formatShortFileSize(c, p.getLong("bytes", 0)) : "").put("minutes", Data.minutes(c)).put("area", Data.area(c)).put("fav", Data.fav(c)).put("version", Update.version(c)).put("update", Update.ready(c)).put("goodView", p.getBoolean("good_view", false)).put("vstore", p.getString("view_store", "")).put("vsort", p.getString("view_sort", "0")).put("frost", Ink.ice(c)).put("goodAlerts", p.getBoolean("good_alerts", false))
                     .put("battery", ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName())).put("maker", maker());
                 JSONArray brands = new JSONArray(), stores = new JSONArray();
                 for (int b = 0; b < Core.BRANDS.length; b++) brands.put(p.getBoolean("brand_" + b, true));
@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
             } catch (JSONException e) { android.util.Log.e("diecast", "state", e); }
             return o.toString();
         }
+        @JavascriptInterface public String history() { return Data.prefs(MainActivity.this).getString("log", ""); }
         @JavascriptInterface public void tap() { ui(new Runnable() { public void run() { if (web != null) web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); } }); }
         @JavascriptInterface public void check() { Data.startWatch(MainActivity.this, "once"); }
         @JavascriptInterface public void store(final int s) { if (s >= 0 && s < Core.KEYS.length) startActivity(new Intent(MainActivity.this, StoreActivity.class).putExtra("store", s)); }
