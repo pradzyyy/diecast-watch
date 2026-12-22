@@ -22,6 +22,37 @@ final class Core {
         String q = rules.optJSONArray("queries").optString(Math.max(0, b));
         return rules.optJSONArray("search").optString(s).replace("{q20}", q.replace("+", "%20")).replace("{q}", q);
     }
+    private static String fill(String t, String name) {
+        try { String q = java.net.URLEncoder.encode(name, "UTF-8"); return t.replace("{q20}", q.replace("+", "%20")).replace("{q}", q); } catch (java.io.UnsupportedEncodingException e) { return t; }
+    }
+    /** The store's search page for one car. */
+    static String find(int s, String name) { return fill(rules.optJSONArray("search").optString(s), name); }
+    /** The car's own page where the store has one, otherwise a search for it. */
+    static String link(int s, JSONObject it) {
+        String u = str(it, "url"), name = it.optString("name"), t = rules.optJSONArray("product") == null ? "" : rules.optJSONArray("product").optString(s);
+        if (u.startsWith("https://")) return u;
+        if (!t.isEmpty()) return t.replace("{id}", it.optString("id")).replace("{slug}", name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", ""));
+        return find(s, it.optString("brand") + " " + tidy(it.optString("brand"), name));
+    }
+    static List<String> apps(int s) {
+        List<String> l = new ArrayList<String>(); JSONArray a = rules.optJSONArray("apps") == null ? null : rules.optJSONArray("apps").optJSONArray(s);
+        for (int i = 0; a != null && i < a.length(); i++) l.add(a.optString(i));
+        return l;
+    }
+    /** "Hot Wheels Worldwide Basic Car | HW Click Shift | Toy Car for Kids" becomes "Click Shift". */
+    static String tidy(String brand, String name) {
+        String n = name.replaceFirst("(?i)^" + brand.replace(" ", " ?"), " ");
+        JSONArray a = rules.optJSONArray("tidy");
+        for (int i = 0; a != null && i < a.length(); i++) n = n.replaceAll("(?i)" + a.optString(i), " ");
+        n = n.replaceAll("\\s*[|]\\s*", ", ").replaceAll("\\s+-\\s+", ", ").replaceAll("\\s+", " ").replaceAll("(\\s*,\\s*)+", ", ").replaceAll("^[ ,&-]+|[ ,&-]+$", "");
+        if (n.length() < 3) return name;
+        if (n.equals(n.toUpperCase(Locale.ROOT)) && n.matches(".*[A-Z]{4}.*")) {
+            StringBuilder b = new StringBuilder();
+            for (String w : n.split(" ")) b.append(b.length() == 0 ? "" : " ").append((w.length() > 3 || w.equals("CAR")) && w.matches("[A-Z]+") ? w.charAt(0) + w.substring(1).toLowerCase(Locale.ROOT) : w);
+            n = b.toString();
+        }
+        return n;
+    }
     static boolean asksLogin(String page) { return login.matcher(page).find(); }
     /** With no address words saved, a page counts as set up once it stops asking for a location. */
     static boolean areaSet(String page, String words) { return words.trim().isEmpty() ? page.trim().length() > 20 && !noArea.matcher(page).find() : inArea(page, words); }

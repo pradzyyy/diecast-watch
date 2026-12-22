@@ -89,10 +89,10 @@ public class MainActivity extends Activity {
                     JSONObject items = st == null ? null : st.optJSONObject("items");
                     if (items != null && p.getBoolean("use_" + Core.KEYS[s], true)) for (Iterator<String> k = items.keys(); k.hasNext(); ) {
                         JSONObject it = items.getJSONObject(k.next()); if (!it.optBoolean("inStock")) continue; n++;
-                        int b = Math.max(0, Arrays.asList(Core.BRANDS).indexOf(it.optString("brand"))); String u = Core.str(it, "url");
+                       
                         cars.add(new JSONObject().put("key", Core.key(it.optString("brand"), it.optString("name"))).put("good", Core.good(it.optString("brand"), it.optString("name"), Data.fav(c))).put("name", it.optString("name")).put("brand", it.optString("brand")).put("price", it.isNull("price") ? JSONObject.NULL : it.opt("price"))
                             .put("img", Core.str(it, "img")).put("store", Core.NAMES[s]).put("since", it.optLong("since")).put("fresh", now - it.optLong("since") < 86400000L)
-                            .put("alerted", it.optBoolean("alerted")).put("link", u.startsWith("https://") ? u : Core.search(s, b)));
+                            .put("alerted", it.optBoolean("alerted")).put("link", Core.link(s, it)).put("s", s).put("title", Core.tidy(it.optString("brand"), it.optString("name"))));
                     }
                     stores.put(new JSONObject().put("name", Core.NAMES[s]).put("key", Core.KEYS[s]).put("use", p.getBoolean("use_" + Core.KEYS[s], true)).put("count", n)
                         .put("checked", st == null ? 0 : st.optLong("checked")).put("problem", st == null ? "" : st.optString("problem")));
@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void tap() { ui(new Runnable() { public void run() { if (web != null) web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); } }); }
         @JavascriptInterface public void check() { Data.startWatch(MainActivity.this, "once"); }
         @JavascriptInterface public void store(final int s) { if (s >= 0 && s < Core.KEYS.length) startActivity(new Intent(MainActivity.this, StoreActivity.class).putExtra("store", s)); }
+        @JavascriptInterface public void car(int s, String u, String name) { startActivity(new Intent(MainActivity.this, OpenActivity.class).putExtra("store", s).putExtra("url", u).putExtra("name", name)); }
         @JavascriptInterface public void open(String u) { if (u.startsWith("https://")) MainActivity.this.open(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
         @JavascriptInterface public void minutes(int m) { Data.prefs(MainActivity.this).edit().putInt("minutes", Math.max(15, m)).apply(); if (Data.on(MainActivity.this)) Data.startWatch(MainActivity.this, "start"); }
         @JavascriptInterface public void area(String a) { Data.prefs(MainActivity.this).edit().putString("area", a).apply(); }

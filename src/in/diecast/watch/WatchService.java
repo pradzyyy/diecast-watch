@@ -123,7 +123,6 @@ public class WatchService extends Service {
         int n = 0;
         for (JSONObject a : alerts) {
             if (n++ == 8) { post((alerts.size() - 8) + " more on " + Core.NAMES[s], "Tap to see them all in the app.", null, null, ("m" + s).hashCode()); break; }
-            String url = Core.str(a, "url");
             String key = Core.key(a.getString("brand"), a.getString("name"));
             Collection<String> also = new LinkedHashSet<String>();
             for (int o = 0; o < Core.KEYS.length; o++) {      // the same car at other stores
@@ -133,13 +132,16 @@ public class WatchService extends Service {
                     if (it.optBoolean("inStock") && key.equals(Core.key(it.optString("brand"), it.optString("name")))) also.add(Core.NAMES[o]);
                 }
             }
-            post(a.getString("kind") + " on " + Core.NAMES[s] + (also.isEmpty() ? "" : ", also on " + Core.join(also)), a.getString("name") + (a.isNull("price") ? "" : ", ₹" + Math.round(a.optDouble("price"))),
-                url.startsWith("https://") ? url : Core.search(s, Arrays.asList(Core.BRANDS).indexOf(a.getString("brand"))),
+            post(a.getString("kind") + " on " + Core.NAMES[s] + (also.isEmpty() ? "" : ", also on " + Core.join(also)), a.getString("brand") + " " + Core.tidy(a.getString("brand"), a.getString("name")) + (a.isNull("price") ? "" : ", ₹" + Math.round(a.optDouble("price"))),
+                open(s, a),
                 Data.photo(this, Core.str(a, "img")), key.hashCode());
         }
     }
-    private void post(String title, String text, String url, Bitmap pic, int id) {
-        Intent i = url == null ? new Intent(this, MainActivity.class) : new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+    private Intent open(int s, JSONObject a) {
+        return new Intent(this, OpenActivity.class).putExtra("store", s).putExtra("url", Core.link(s, a)).putExtra("name", a.optString("brand") + " " + Core.tidy(a.optString("brand"), a.optString("name")));
+    }
+    private void post(String title, String text, Intent go, Bitmap pic, int id) {
+        Intent i = go == null ? new Intent(this, MainActivity.class) : go;
         Notification.Builder b = Data.note(this, "cars").setSmallIcon(R.drawable.st).setContentTitle(title).setContentText(text).setAutoCancel(true).setOnlyAlertOnce(true)
             .setContentIntent(PendingIntent.getActivity(this, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         if (pic != null) b.setLargeIcon(pic).setStyle(new Notification.BigPictureStyle().bigPicture(pic).setSummaryText(text));

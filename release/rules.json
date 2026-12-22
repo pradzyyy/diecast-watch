@@ -22,5 +22,43 @@
   "https://www.swiggy.com/instamart/search?custom_back=true&query={q}",
   "https://www.bigbasket.com/ps/?q={q20}",
   "https://www.flipkart.com/search?q={q}&marketplace=HYPERLOCAL"
+ ],
+ "tidy": [
+  "\\bworldwide basic( car)?( series)?\\b",
+  "\\b(cars|car) & vehicles\\b",
+  "\\b(hw|mbx)\\b",
+  "\\bfor (kids|collectors)( ?(&|and) ?collectors)?\\b",
+  "\\b(for|from)? ?(ages? )?\\d ?\\+? ?(years?|yrs?)\\b\\+?",
+  "\\b1:? ?64( scale)?\\b",
+  "\\bmetal, ?plastic\\b",
+  "\\bj[a-z]{2}\\d{2}\\b",
+  "\\b(scale )?model (toy )?(cars?|vehicles?)\\b",
+  "\\bdie[- ]?cast( metal)?( toy)?( cars?| vehicles?)?\\b",
+  "\\btoy (cars?|vehicles?)\\b"
+ ],
+ "apps": [
+  [
+   "com.grofers.customerapp"
+  ],
+  [
+   "com.zeptoconsumerapp"
+  ],
+  [
+   "in.swiggy.android.instamart",
+   "in.swiggy.android"
+  ],
+  [
+   "com.bigbasket.mobileapp"
+  ],
+  [
+   "com.flipkart.android"
+  ]
+ ],
+ "product": [
+  "https://blinkit.com/prn/{slug}/prid/{id}",
+  "",
+  "",
+  "",
+  ""
  ]
 }
