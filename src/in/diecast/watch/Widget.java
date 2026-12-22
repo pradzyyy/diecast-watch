@@ -53,7 +53,7 @@ public class Widget extends AppWidgetProvider {
     }
     private static void chip(Context c, RemoteViews v, int id, String t, boolean on) {
         v.setImageViewBitmap(id, Ink.label(c, t, true, 13, on ? Ink.DARK : Ink.PAPER)); v.setContentDescription(id, t);
-        v.setInt(id, "setBackgroundResource", on ? R.drawable.w_chip_on : R.drawable.w_chip);
+        v.setInt(id, "setBackgroundResource", on ? R.drawable.w_chip_on : Ink.ice(c) ? R.drawable.w_chip_f : R.drawable.w_chip);
     }
     /** The three buttons, and the choices under whichever one is open. */
     private static void filters(Context c, RemoteViews v, boolean show) {
@@ -63,7 +63,7 @@ public class Widget extends AppWidgetProvider {
         chip(c, v, R.id.f_store, store < 0 ? "Store" : Core.NAMES[store].replace(" Minutes", ""), store >= 0);
         chip(c, v, R.id.f_sort, new String[]{"Sort", "Cheapest", "Priciest", "Name"}[sort], sort > 0);
         boolean good = p.getBoolean("w_good", false);
-        v.setInt(R.id.f_good, "setBackgroundResource", good ? R.drawable.w_chip_on : R.drawable.w_chip); v.setImageViewResource(R.id.f_good, good ? R.drawable.w_star_on : R.drawable.w_star);
+        v.setInt(R.id.f_good, "setBackgroundResource", good ? R.drawable.w_chip_on : Ink.ice(c) ? R.drawable.w_chip_f : R.drawable.w_chip); v.setImageViewResource(R.id.f_good, good ? R.drawable.w_star_on : R.drawable.w_star);
         v.setOnClickPendingIntent(R.id.f_brand, tap(c, "open", 1)); v.setOnClickPendingIntent(R.id.f_store, tap(c, "open", 2)); v.setOnClickPendingIntent(R.id.f_sort, tap(c, "open", 3)); v.setOnClickPendingIntent(R.id.f_good, tap(c, "good", 0));
         v.removeAllViews(R.id.menu); v.setViewVisibility(R.id.menu, open > 0 ? View.VISIBLE : View.GONE);
         if (open < 1 || open > 3) return;
@@ -81,11 +81,16 @@ public class Widget extends AppWidgetProvider {
         long last = Data.prefs(c).getLong("last", 0);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         String sub = !Data.on(c) ? "Paused" : last == 0 ? "No checks yet" : "Checked " + android.text.format.DateFormat.getTimeFormat(c).format(new Date(last));
-        v.setImageViewBitmap(R.id.title, Ink.head(c, count, sub)); v.setContentDescription(R.id.title, count + " cars in stock. " + sub);
+        v.setContentDescription(R.id.title, count + " cars in stock. " + sub);
         String none = last == 0 ? "Cars in stock show up here" : "No cars match these filters";
         v.setImageViewBitmap(R.id.none, Ink.label(c, none, false, 14, Ink.MUTE)); v.setContentDescription(R.id.none, none);
         v.setOnClickPendingIntent(R.id.head, PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.check, PendingIntent.getBroadcast(c, 0, new Intent(c, Widget.class).setAction("check"), PendingIntent.FLAG_IMMUTABLE));
+        boolean ice = Ink.ice(c); Bitmap pane = ice ? Ink.pane(c, Math.max(120, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 344)), h > 0 ? h : 400) : null;
+        ice = pane != null;
+        v.setViewVisibility(R.id.frost, ice ? View.VISIBLE : View.GONE); if (ice) v.setImageViewBitmap(R.id.frost, pane);
+        v.setInt(R.id.body, "setBackgroundResource", ice ? 0 : R.drawable.w_bg);
+        v.setImageViewBitmap(R.id.title, Ink.head(c, count, sub, ice));
         filters(c, v, h == 0 || h >= 230);
         v.setRemoteAdapter(R.id.grid, new Intent(c, WidgetCars.class).putExtra("id", id).setData(android.net.Uri.parse("garage://widget/" + id)));
         v.setViewVisibility(R.id.grid, small || count == 0 ? View.GONE : View.VISIBLE);
@@ -97,7 +102,7 @@ public class Widget extends AppWidgetProvider {
     static RemoteViews car(Context c, JSONObject it, float width) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_car);
         String name = it.optString("brand") + " " + Core.tidy(it.optString("brand"), it.optString("name")); int s = it.optInt("s");
-        v.setImageViewBitmap(R.id.car, Ink.card(c, it, width));
+        v.setImageViewBitmap(R.id.car, Ink.card(c, it, width, Ink.ice(c)));
         v.setContentDescription(R.id.car, name + ", " + (it.isNull("price") ? "" : it.optInt("price") + " rupees, ") + it.optString("where"));
         v.setOnClickFillInIntent(R.id.car, new Intent().putExtra("store", s).putExtra("url", Core.link(s, it)).putExtra("name", name));
         return v;

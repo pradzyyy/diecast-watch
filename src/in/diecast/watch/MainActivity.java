@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
             try {
                 Context c = MainActivity.this; SharedPreferences p = Data.prefs(c); JSONObject all = Data.state(c);
                 o.put("on", Data.on(c)).put("busy", WatchService.busy).put("doing", WatchService.doing).put("last", p.getLong("last", 0))
-                    .put("bytes", p.getLong("bytes", 0) > 0 ? Formatter.formatShortFileSize(c, p.getLong("bytes", 0)) : "").put("minutes", Data.minutes(c)).put("area", Data.area(c)).put("fav", Data.fav(c)).put("version", Update.version(c)).put("update", Update.ready(c)).put("goodView", p.getBoolean("good_view", false)).put("vstore", p.getString("view_store", "")).put("vsort", p.getString("view_sort", "0")).put("goodAlerts", p.getBoolean("good_alerts", false))
+                    .put("bytes", p.getLong("bytes", 0) > 0 ? Formatter.formatShortFileSize(c, p.getLong("bytes", 0)) : "").put("minutes", Data.minutes(c)).put("area", Data.area(c)).put("fav", Data.fav(c)).put("version", Update.version(c)).put("update", Update.ready(c)).put("goodView", p.getBoolean("good_view", false)).put("vstore", p.getString("view_store", "")).put("vsort", p.getString("view_sort", "0")).put("frost", Ink.ice(c)).put("goodAlerts", p.getBoolean("good_alerts", false))
                     .put("battery", ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName())).put("maker", maker());
                 JSONArray brands = new JSONArray(), stores = new JSONArray();
                 for (int b = 0; b < Core.BRANDS.length; b++) brands.put(p.getBoolean("brand_" + b, true));
@@ -123,6 +123,11 @@ public class MainActivity extends Activity {
                 ui(new Runnable() { public void run() { android.widget.Toast.makeText(MainActivity.this, r, 1).show(); js("draw()"); } });
             } }).start();
         }
+        @JavascriptInterface public void frost(boolean on) {
+            if (on && !Ink.wall(MainActivity.this).exists()) { startActivity(new Intent(MainActivity.this, FrostActivity.class)); return; }
+            Data.prefs(MainActivity.this).edit().putBoolean("w_frost", on).commit(); Widget.draw(MainActivity.this);
+        }
+        @JavascriptInterface public void frostPicture() { startActivity(new Intent(MainActivity.this, FrostActivity.class)); }
         @JavascriptInterface public void widget() {
             if (!Widget.pin(MainActivity.this)) ui(new Runnable() { public void run() { android.widget.Toast.makeText(MainActivity.this, "Hold an empty spot on your home screen, tap Widgets, then find Garage", 1).show(); } });
         }

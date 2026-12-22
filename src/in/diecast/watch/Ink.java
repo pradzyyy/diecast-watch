@@ -1,6 +1,7 @@
 package in.diecast.watch;
 import android.content.Context;
 import android.graphics.*;
+import java.io.*;
 import org.json.JSONObject;
 
 /** Draws the widget's text and car tiles, because home screen widgets can't use an app's own fonts. */
@@ -28,8 +29,8 @@ final class Ink {
         new Canvas(b).drawText(s, 1, dp * 1.1f * d(c), p);
         return b;
     }
-    static Bitmap head(Context c, int count, String sub) {
-        float d = d(c); Paint big = pen(c, true, 38, PAPER, -.045f), one = pen(c, true, 13.5f, PAPER, -.01f), two = pen(c, false, 13, MUTE, 0);
+    static Bitmap head(Context c, int count, String sub, boolean ice) {
+        float d = d(c); Paint big = pen(c, true, 38, PAPER, -.045f), one = pen(c, true, 13.5f, PAPER, -.01f), two = pen(c, false, 13, ice ? 0xD6FFFFFF : MUTE, 0);
         String n = String.valueOf(count), t = count == 1 ? "car in stock" : "cars in stock"; float x = big.measureText(n) + 10 * d;
         Bitmap b = sheet(c, x + Math.max(one.measureText(t), two.measureText(sub)) + 2, 48 * d); Canvas k = new Canvas(b);
         k.drawText(n, 0, 38 * d, big); k.drawText(t, x, 21 * d, one); k.drawText(sub, x, 38 * d, two);
@@ -40,9 +41,9 @@ final class Ink {
         float in = Math.max(120, widget) - 32; int n = Math.max(1, (int) ((in + GAP) / (COLUMN + GAP)));
         return (in - GAP * (n - 1)) / n;
     }
-    static Bitmap card(Context c, JSONObject it, float width) {
+    static Bitmap card(Context c, JSONObject it, float width, boolean ice) {
         float d = d(c), w = width * d; Bitmap b = sheet(c, w, CARD * d); Canvas k = new Canvas(b);
-        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG); fill.setColor(TILE);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG); fill.setColor(ice ? 0x1EFFFFFF : TILE);
         k.drawRoundRect(new RectF(0, 0, w, 112 * d), 18 * d, 18 * d, fill);
         photo(c, k, Core.str(it, "img"), w / 2, 56 * d, w - 18 * d, 96 * d);
         if (it.optBoolean("alerted") && System.currentTimeMillis() - it.optLong("since") < 86400000L) {
@@ -61,8 +62,44 @@ final class Ink {
         }
         y += 2 * d;
         if (!it.isNull("price")) { k.drawText("\u20b9" + String.format(java.util.Locale.US, "%,d", Math.round(it.optDouble("price"))), d, y, pen(c, true, 13, PAPER, -.01f)); y += 15.5f * d; }
-        k.drawText(it.optString("where"), d, y, pen(c, false, 12, MUTE, 0));
+        k.drawText(it.optString("where"), d, y, pen(c, false, 12, ice ? 0xD6FFFFFF : MUTE, 0));
         return b;
+    }
+    // ---- frost: a blurred copy of the wallpaper, kept at a quarter of the screen's size
+    static final int SMALL = 4;
+    static File wall(Context c) { return new File(c.getFilesDir(), "wall.png"); }
+    static boolean ice(Context c) { return Data.prefs(c).getBoolean("w_frost", false) && wall(c).exists(); }
+    static Point screen(Context c) { Point p = new Point(); ((android.view.WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealSize(p); if (p.x > p.y) p.set(p.y, p.x); return p; }
+    /** Blurs a screenshot the way the widget needs it. */
+    static Bitmap blurred(Context c, Bitmap shot) {
+        int w = screen(c).x / SMALL, h = Math.max(1, Math.round(shot.getHeight() * w / (float) shot.getWidth()));
+        Bitmap b = shot;
+        while (b.getWidth() > w * 2) b = Bitmap.createScaledBitmap(b, b.getWidth() / 2, Math.max(1, b.getHeight() / 2), true);   // in halves, so no detail flickers through
+        b = Bitmap.createScaledBitmap(b, w, h, true).copy(Bitmap.Config.ARGB_8888, true);
+        int[] p = new int[w * h]; b.getPixels(p, 0, w, 0, 0, w, h);
+        Frost.blur(p, w, h, Math.max(4, Math.round(14 * d(c) / SMALL)));
+        b.setPixels(p, 0, w, 0, 0, w, h);
+        return b;
+    }
+    /** The pane itself. x, y, w and h are where the widget sits, in screen pixels; size shrinks the result. */
+    static Bitmap pane(Context c, Bitmap wall, float x, float y, float w, float h, float size) {
+        int ow = Math.max(8, Math.round(w * size)), oh = Math.max(8, Math.round(h * size));
+        float bw = Math.min(wall.getWidth(), w / SMALL), bh = Math.min(wall.getHeight(), h / SMALL), l = Math.max(0, Math.min(wall.getWidth() - bw, x / SMALL)), t = Math.max(0, Math.min(wall.getHeight() - bh, y / SMALL));
+        Bitmap b = Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b);
+        k.drawBitmap(wall, new Rect(Math.round(l), Math.round(t), Math.round(l + bw), Math.round(t + bh)), new RectF(0, 0, ow, oh), new Paint(Paint.FILTER_BITMAP_FLAG));
+        int[] p = new int[ow * oh]; b.getPixels(p, 0, ow, 0, 0, ow, oh); Frost.finish(p, ow, oh); b.setPixels(p, 0, ow, 0, 0, ow, oh);
+        Bitmap out = Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888); k = new Canvas(out);
+        float r = 30 * d(c) * size, s = Math.max(1, 1.1f * d(c) * size); Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        q.setShader(new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)); k.drawRoundRect(new RectF(0, 0, ow, oh), r, r, q);
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(s); q.setShader(new LinearGradient(0, 0, 0, oh, 0x80FFFFFF, 0x1AFFFFFF, Shader.TileMode.CLAMP));
+        k.drawRoundRect(new RectF(s / 2, s / 2, ow - s / 2, oh - s / 2), r, r, q);
+        return out;
+    }
+    static Bitmap pane(Context c, int wdp, int hdp) {
+        Bitmap wall = BitmapFactory.decodeFile(wall(c).getPath());
+        if (wall == null) return null;
+        android.content.SharedPreferences p = Data.prefs(c); float d = d(c);
+        return pane(c, wall, p.getFloat("frost_x", 0), p.getFloat("frost_y", 0), wdp * d, hdp * d, .5f);
     }
     private static void photo(Context c, Canvas k, String url, float x, float y, float w, float h) {
         Bitmap b = Data.photo(c, url);
