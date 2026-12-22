@@ -58,13 +58,20 @@ async (store) => {
     .filter(e => e.scrollHeight > e.clientHeight + 300 && /(auto|scroll)/.test(getComputedStyle(e).overflowY))];
   for (let i = 0; i < 20 && !cards().length; i++) await sleep(700);
   const total = cards().length;
-  let last = -1, still = 0;
-  for (let i = 0; i < 40 && still < 5; i++) {
-    read(); scrollers().forEach(s => s.scrollTop += 700); await sleep(700); read();
-    const n = cards().length + Object.keys(found).length;
-    still = n === last ? still + 1 : 0; last = n;
+  // Scroll until the list really ends, or until only other brands' toys keep coming. Stores load more a page at a time.
+  const began = Date.now(); let last = -1, still = 0, got = 0, at = 0;
+  while (still < 9 && Date.now() - began < 55000) {
+    read();
+    const s = scrollers(), end = s.every(e => e.scrollTop + e.clientHeight >= e.scrollHeight - 20);
+    if (end) { s.forEach(e => e.scrollTop -= 900); await sleep(300); s.forEach(e => e.scrollTop = e.scrollHeight); }   // a nudge asks for the next page
+    else s.forEach(e => e.scrollTop += 700);
+    await sleep(550); read();
+    const all = cards().length, mine = Object.keys(found).length, n = all + mine;
+    still = n === last && end ? still + 1 : 0; last = n;
+    if (mine > got) { got = mine; at = all; } else if (mine && all - at > 60) break;
   }
   for (const id of Object.keys(found).filter(k => !found[k].img && found[k].inStock).slice(0, 40)) {
+    if (Date.now() - began > 72000) break;
     if (els[id]?.isConnected) { els[id].scrollIntoView({ block: 'center' }); await sleep(600); found[id].img = photo(els[id]) || null; }
   }
   return { total, items: Object.values(found) };

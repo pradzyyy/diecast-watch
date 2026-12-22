@@ -1,6 +1,6 @@
 {
- "noise": "hw mbx worldwide basic car cars vehicle vehicles model scale toy toys die cast diecast metal plastic for kids collectors collector and with of the series 1 64 164 3 4 years yrs year pc unit new ages age assorted compact kings team wheels rallye starting grid hot matchbox majorette",
- "real": "\\b(acura|alfa romeo|aston martin|audi|bentley|bmw|bugatti|buick|cadillac|camaro|chevy|chevrolet|chevelle|corvette|impala|citroen|datsun|dodge|ferrari|fiat|ford|mustang|bronco|gmc|honda|civic|hummer|hyundai|infiniti|jaguar|jeep|kia|koenigsegg|lamborghini|lancia|land rover|range rover|lexus|lincoln|lotus|maserati|mazda|mclaren|mercedes|benz|amg|mini cooper|mitsubishi|morgan|nissan|skyline|gt-?r|silvia|oldsmobile|toronado|opel|pagani|peugeot|plymouth|pontiac|porsche|polestar|renault|rivian|rolls.royce|shelby|subaru|impreza|suzuki|tesla|toyota|supra|volkswagen|vw|volvo|delorean|batmobile|premium|car culture|team transport|boulevard|fast (&|and) furious|treasure hunt|red line club|rlc|silver series|elite 64)\\b",
+ "noise": "hw mbx worldwide basic car cars vehicle vehicles model scale toy toys die cast diecast metal plastic for kids collectors collector and with of the series 1 64 164 3 4 years yrs year pc unit new ages age assorted compact kings team wheels rallye starting grid hot matchbox majorette pull back function edition pack-of-1 moving parts set splash track waterfall recycled zinc",
+ "real": "\\b(acura|alfa romeo|aston martin|audi|bentley|bmw|bugatti|buick|cadillac|camaro|chevy|chevrolet|chevelle|corvette|impala|citroen|datsun|dodge|ferrari|fiat|ford|mustang|bronco|gmc|honda|civic|hummer|hyundai|infiniti|jaguar|jeep|kia|koenigsegg|lamborghini|lancia|land rover|range rover|lexus|lincoln|lotus|maserati|mazda|mclaren|mercedes|benz|amg|mini cooper|mitsubishi|morgan|nissan|skyline|gt-?r|silvia|oldsmobile|toronado|opel|pagani|peugeot|plymouth|pontiac|porsche|polestar|renault|rivian|rolls.royce|shelby|subaru|impreza|suzuki|tesla|toyota|supra|volkswagen|vw|volvo|delorean|batmobile|cupra|galaxie|vintage|suzuka|premium|car culture|team transport|boulevard|fast (&|and) furious|treasure hunt|red line club|rlc|silver series|elite 64)\\b",
  "set": "\\b(track|playset|garage playset|monster truck|launcher|loop|pull back|storage)\\b",
  "login": "log ?in to continue|please login",
  "noarea": "select location|select your location|add your location|provide your delivery location|detect my location",
@@ -24,6 +24,11 @@
   "https://www.flipkart.com/search?q={q}&marketplace=HYPERLOCAL"
  ],
  "tidy": [
+  "\\bwith moving parts( (and|&) recycled zinc)?\\b",
+  "\\b(race[- ]inspired|themed) packaging\\b",
+  "\\bexclusive wheels\\b",
+  "\\bentertainment enhanced deco\\b",
+  ",? ?\\bages? 3 and older\\b",
   "\\bshowroom premium cars?\\b",
   "\\bstreet cars?\\b",
   "\\(?\\b1: ?(43|64|24|32|18)\\b\\)?( scale)?( model)?\\b",
@@ -64,5 +69,7 @@
   "",
   "",
   ""
- ]
+ ],
+ "early": "(function(){if(window.__garage)return;window.__garage=1;var raf=window.requestAnimationFrame.bind(window),n=0,open={};window.requestAnimationFrame=function(f){var id=++n,go=function(t){if(!open[id])return;delete open[id];f(t||performance.now())};open[id]=1;raf(go);setTimeout(go,120);return id};window.cancelAnimationFrame=function(id){delete open[id]};\nwindow.IntersectionObserver=function(cb,o){o=o||{};this.root=o.root||null;this.rootMargin=o.rootMargin||'0px';this.thresholds=[].concat(o.threshold||0);var me=this,els=this.els=new Map(),m=Math.max(300,parseInt(String(this.rootMargin).split(' ').pop())||0);var top=new Map();this.look=function(){var out=[];els.forEach(function(was,e){var r=e.getBoundingClientRect(),on=e.isConnected&&r.top<innerHeight+m&&r.bottom>-m&&!(r.top===0&&r.bottom===0&&r.width===0);if(on!==was||(on&&r.height<60&&Math.abs(r.top-(top.get(e)||0))>20)){els.set(e,on);top.set(e,r.top);out.push({target:e,isIntersecting:on,intersectionRatio:on?1:0,boundingClientRect:r,intersectionRect:r,rootBounds:null,time:performance.now()})}});if(out.length)try{cb.call(me,out,me)}catch(x){console.error(x)}}};\nIntersectionObserver.prototype={observe:function(e){this.els.set(e,null);if(!this.t)this.t=setInterval(this.look,150)},unobserve:function(e){this.els.delete(e)},disconnect:function(){this.els.clear();clearInterval(this.t);this.t=0},takeRecords:function(){return[]}}})();1",
+ "reader": 2
 }

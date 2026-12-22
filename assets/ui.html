@@ -63,7 +63,7 @@ function cars(){const q=$('q').value.trim().toLowerCase(),all=S.cars.filter(c=>(
  if(!S.cars.length){const set=S.stores.some(s=>s.count);h=`<div class="card none" style="margin-top:20px"><b>${S.busy?'Reading the stores':'No cars yet'}</b><p>${S.busy?'The first check takes a few minutes.':'Set your delivery area in each store and the cars in stock will show up here.'}</p>${S.busy?'':'<button class="pill main tap" onclick="go(1)">Set up stores</button>'}</div>`}
  else if(!all.length)h=`<div class="card none" style="margin-top:20px"><b>Nothing in stock</b><p>${q?'No car matches that search.':S.goodView?'Turn off Good ones to see every car.':'You’ll get an alert when one shows up.'}</p></div>`;
  else{if(isNew.length&&!q&&!vo)h+=`<h2>New today</h2><div class="row">${isNew.slice(0,12).map(c=>car(c,all.indexOf(c))).join('')}</div>`;
- h+=`<h2>${all.length} in stock</h2><div class="grid">${all.slice(0,shown).map(car).join('')}</div>`;if(all.length>shown)h+=`<button class="pill tap" style="width:100%;margin-top:16px;min-height:52px" onclick="shown+=60;cars()">Show more</button>`}
+ const top=isNew.length&&!q&&!vo?isNew.slice(0,12):[],rest=all.filter(c=>!top.includes(c));h+=`<h2>${rest.length}${top.length?' more':''} in stock</h2><div class="grid">${rest.slice(0,shown).map(c=>car(c,all.indexOf(c))).join('')}</div>`;if(rest.length>shown)h+=`<button class="pill tap" style="width:100%;margin-top:16px;min-height:52px" onclick="shown+=60;cars()">Show more</button>`}
  $('cars').innerHTML=h}
 const row=(b,s,end,bad)=>`<div class="li"><span><b>${b}</b><small class="${bad?'hot':''}">${s}</small></span>${end}</div>`;
 const sw=(k,on,l)=>`<button class="sw" role="switch" aria-checked="${!!on}" aria-label="${l}" data-k="${k}"></button>`;

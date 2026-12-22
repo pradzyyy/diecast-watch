@@ -110,7 +110,7 @@ public class WatchService extends Service {
         try {
             Set<String> brands = new HashSet<String>();
             JSONArray read = read(r, s, null, brands);
-            JSONObject draft = new JSONObject(st.toString());
+            JSONObject base = Core.fresh(new JSONObject(st.toString())), draft = new JSONObject(base.toString());
             long now = System.currentTimeMillis();
             alerts = Core.update(draft, read, brands, now);
             if (!alerts.isEmpty()) {                       // look twice before alerting
@@ -122,7 +122,7 @@ public class WatchService extends Service {
                 for (JSONObject a : alerts) if (!confirmed.contains(a.getString("id"))) doubt.add(a.getString("id"));
                 JSONArray sure = new JSONArray();
                 for (int i = 0; i < read.length(); i++) if (!doubt.contains(read.getJSONObject(i).getString("id"))) sure.put(read.getJSONObject(i));
-                draft = new JSONObject(st.toString());
+                draft = new JSONObject(base.toString());
                 alerts = Core.update(draft, sure, brands, now);
             }
             st = draft;
@@ -190,7 +190,7 @@ public class WatchService extends Service {
             load(Core.search(s, b)); Thread.sleep(5000);
             js("window.__dw=null;(" + script + ")('" + Core.KEYS[s] + "').then(function(r){window.__dw=JSON.stringify(r)},function(e){window.__dw='ERR'});1");
             String out = "";
-            for (long end = SystemClock.elapsedRealtime() + 90000; out.isEmpty() && live(r) && SystemClock.elapsedRealtime() < end; ) { Thread.sleep(1000); out = js("window.__dw||''"); }
+            for (long end = SystemClock.elapsedRealtime() + 110000; out.isEmpty() && live(r) && SystemClock.elapsedRealtime() < end; ) { Thread.sleep(1000); out = js("window.__dw||''"); }
             String page = js("document.body?document.body.innerText.slice(0,3000):''"), url = js("location.href");
             if (s == 4 && url.contains("hyperlocal-preview")) throw new Problem("Set your area");
             if (Core.asksLogin(page)) throw new Problem("Log in to this store");
@@ -248,6 +248,8 @@ public class WatchService extends Service {
         }
     }
     private final class Client extends WebViewClient {
+        @Override public void onPageStarted(WebView v, String url, Bitmap i) { v.evaluateJavascript(Core.early(), null); }
+        @Override public void onPageCommitVisible(WebView v, String url) { v.evaluateJavascript(Core.early(), null); }
         @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return !url.startsWith("https://"); }
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             String p = r.getUrl().getPath();

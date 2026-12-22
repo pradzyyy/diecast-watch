@@ -17,6 +17,11 @@ final class Core {
         if (r.getJSONArray("home").length() < KEYS.length || r.getJSONArray("search").length() < KEYS.length || r.getJSONArray("queries").length() < BRANDS.length) throw new JSONException("short");
         noise = new HashSet<String>(Arrays.asList(r.getString("noise").split(" "))); real = a; set = b; login = c; noArea = d; rules = r;
     }
+    /** Runs before a store page starts, so a page nobody is looking at still loads its whole list. */
+    static String early() { return rules.optString("early", "1"); }
+    /** Goes up when the reader starts seeing more of a store, so cars that were always there aren't announced as new. */
+    static int reader() { return rules.optInt("reader", 1); }
+    static JSONObject fresh(JSONObject st) throws JSONException { if (st.optInt("reader", 1) != reader()) st.put("ready", new JSONObject()).put("reader", reader()); return st; }
     static String home(int s) { return rules.optJSONArray("home").optString(s); }
     static String search(int s, int b) {
         String q = rules.optJSONArray("queries").optString(Math.max(0, b));
@@ -144,7 +149,8 @@ final class Core {
     }
     /** Same car at different stores gives the same key, though each store words the name its own way. */
     static String key(String brand, String name) {
-        String n = name.toLowerCase(Locale.ROOT).replaceAll("['\u2019`]", "").replaceAll("\\b(jj|hk|ht|hx|hy)[a-z]\\w{2}\\b", " ");
+        String n = tidy(brand, name).toLowerCase(Locale.ROOT).replaceAll("['\u2019`]", "").replaceAll("\\b(jj|hk|ht|hx|hy)[a-z]\\w{2}\\b", " ")
+            .replaceAll("\\b(19|20)(\\d\\d)\\b", "$2").replaceAll("\\btoond\\b", "tooned");   // what reads the same on screen counts as the same car
         TreeSet<String> words = new TreeSet<String>();
         for (String w : n.split("[^a-z0-9]+")) if (!w.isEmpty() && !noise.contains(w)) words.add(w);
         return brand + "|" + (words.isEmpty() ? n : words.toString());
