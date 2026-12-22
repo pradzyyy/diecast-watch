@@ -15,6 +15,8 @@ with sync_playwright() as p:
     br=p.chromium.launch(**({'executable_path':exe} if exe else {})); pg=br.new_page(); pg.route('**/*',lambda r:r.fulfill(body='<html><body></body></html>',content_type='text/html') if r.request.resource_type=='document' else r.abort()); pg.goto('https://store.test/')
     for k,fn in dict(blinkit=b,zepto=z,bigbasket=g,flipkart=f,instamart=m).items():
         pg.evaluate("h=>document.body.innerHTML='<div>'+h+'</div>'",cards(fn,P))
+        if k=='instamart': pg.evaluate("document.querySelectorAll('[role=button]').forEach((b,i)=>b['__reactInternalInstance$x']={memoizedProps:{},return:{memoizedProps:{item:{productId:'G38G2T0GM'+i}},return:null}})")
         r=pg.evaluate(f"([s])=>({ex})(s)",[k]); print(k,r['total'],[(i['name'],i['brand'],i['price'],i['inStock'],bool(i['img'])) for i in r['items']])
         assert sorted((i['brand'],i['inStock']) for i in r['items'])==[('Hot Wheels',True),('Majorette',True),('Matchbox',False)],k
+        if k=='instamart': print([i['url'] for i in r['items']]); assert r['items'][0]['url']=='https://www.swiggy.com/stores/instamart/item/G38G2T0GM0' and r['items'][0]['id'].startswith('hot wheels')
     print('reader ok')

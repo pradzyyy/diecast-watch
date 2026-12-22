@@ -24,7 +24,13 @@ async (store) => {
           if ([...c.parentElement.querySelectorAll(sel)].filter(x => !x.querySelector(sel)).length > 1) break;
           c = c.parentElement;
         }
-        return { el: c, id: null, add: !/notify/i.test(b.getAttribute('aria-label') || '') };
+        // the page keeps each product's ID in its own data; it makes the link to that exact car
+        let f = b[Object.keys(b).find(k => /^__react(InternalInstance|Fiber)/.test(k))], pid = null;
+        for (let i = 0; i < 25 && f && !pid; i++, f = f.return) {
+          const p = f.memoizedProps || {};
+          for (const o of [p.item, p.data, p.product]) if (!pid && o && /^[A-Z0-9]{8,14}$/.test(o.productId || '')) pid = o.productId;
+        }
+        return { el: c, id: null, pid, add: !/notify/i.test(b.getAttribute('aria-label') || '') };
       });
     },
   }[store];
@@ -46,7 +52,7 @@ async (store) => {
     const inStock = c.add ?? lines.some(l => /^add$/i.test(l));
     els[id] = c.el;
     found[id] = { id, name, brand, price: nums.length ? Math.min(...nums) : null, inStock,
-      img: photo(c.el) || found[id]?.img || null, url: c.url || null };
+      img: photo(c.el) || found[id]?.img || null, url: c.url || (c.pid ? 'https://www.swiggy.com/stores/instamart/item/' + c.pid : null) };
   });
   const scrollers = () => [document.scrollingElement, ...[...document.querySelectorAll('div,main')]
     .filter(e => e.scrollHeight > e.clientHeight + 300 && /(auto|scroll)/.test(getComputedStyle(e).overflowY))];
