@@ -69,9 +69,10 @@ final class Core {
         for (int i = 0; a != null && i < a.length(); i++) n = n.replaceAll("(?i)" + a.optString(i), " ");
         n = n.replaceAll("\\s*[|]\\s*", ", ").replaceAll("\\s+-\\s+", ", ").replaceAll("\\s+", " ").replaceAll("(\\s*,\\s*)+", ", ").replaceAll("^[ ,&-]+|[ ,&-]+$", "");
         if (n.length() < 3) return name;
-        if (n.equals(n.toUpperCase(Locale.ROOT)) && n.matches(".*[A-Z]{4}.*")) {
+        {
+            boolean loud = n.equals(n.toUpperCase(Locale.ROOT)) || n.contains(" CAR ");
             StringBuilder b = new StringBuilder();
-            for (String w : n.split(" ")) b.append(b.length() == 0 ? "" : " ").append((w.length() > 3 || w.equals("CAR")) && w.matches("[A-Z]+") ? w.charAt(0) + w.substring(1).toLowerCase(Locale.ROOT) : w);
+            for (String w : n.split(" ")) b.append(b.length() == 0 ? "" : " ").append((w.length() > 3 || (loud && w.equals("CAR"))) && w.matches("[A-Z]+") ? w.charAt(0) + w.substring(1).toLowerCase(Locale.ROOT) : w);
             n = b.toString();
         }
         return n;

@@ -79,7 +79,7 @@ public class WatchService extends Service {
             try { onUi(new Callable<Object>() { public Object call() { close(); return null; } }, 20); } catch (Exception e) { }
             if (full >= Core.KEYS.length) Data.prefs(this).edit().putLong("last", System.currentTimeMillis())
                 .putLong("bytes", TrafficStats.getUidRxBytes(android.os.Process.myUid()) - bytes).apply();
-            Widget.draw(this);
+            Widget.draw(this, true);
             busy = false; doing = "";
             if (Data.on(this) && !stop) say("Watching. Last check " + android.text.format.DateFormat.getTimeFormat(this).format(new Date()));
             else ui.post(new Runnable() { public void run() { if (!busy && !Data.on(WatchService.this)) { stopForeground(true); stopSelf(); } } });

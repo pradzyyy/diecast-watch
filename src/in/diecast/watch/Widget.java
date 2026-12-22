@@ -22,13 +22,15 @@ public class Widget extends AppWidgetProvider {
         new Thread(new Runnable() { public void run() { try { draw(c); } finally { r.finish(); } } }).start();
     }
     /** Redraws every copy. Call off the main thread, since photos may need downloading. */
-    static synchronized void draw(Context c) {
+    static void draw(Context c) { draw(c, false); }
+    static synchronized void draw(Context c, boolean fetch) {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             int[] ids = m.getAppWidgetIds(new ComponentName(c, Widget.class));
             if (ids == null || ids.length == 0) return;
-            int n = cars(c).size();
+            List<JSONObject> cars = cars(c); int n = cars.size();
             for (int id : ids) m.updateAppWidget(id, view(c, n, id, m.getAppWidgetOptions(id)));
+            if (fetch) for (JSONObject it : cars) Data.photo(c, Core.str(it, "img"));   // ready before the person scrolls
             m.notifyAppWidgetViewDataChanged(ids, R.id.grid);
         } catch (Exception e) { android.util.Log.e("diecast", "widget", e); }
     }

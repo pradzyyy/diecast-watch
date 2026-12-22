@@ -41,7 +41,7 @@ final class Data {
             if (!f.exists()) {
                 HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
                 h.setConnectTimeout(15000); h.setReadTimeout(15000);
-                File t = File.createTempFile("dl", null, c.getCacheDir());
+                File t = File.createTempFile("photo", null, c.getCacheDir());
                 FileOutputStream o = new FileOutputStream(t);
                 try { copy(h.getInputStream(), o); } finally { o.close(); h.disconnect(); }
                 t.renameTo(f);
@@ -52,9 +52,9 @@ final class Data {
             while (Math.max(p.outWidth, p.outHeight) / p.inSampleSize > 700) p.inSampleSize *= 2;
             p.inJustDecodeBounds = false;
             Bitmap b = BitmapFactory.decodeFile(f.getPath(), p);
-            if (b == null) f.delete();
+            if (b == null) { android.util.Log.w("diecast", "not a picture: " + url); f.delete(); }
             return b;
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { android.util.Log.w("diecast", "photo", e); return null; }
     }
     // Android 8+ calls that are newer than the SDK this is compiled with.
     static void channels(Context c) {
