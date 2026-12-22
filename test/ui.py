@@ -17,8 +17,8 @@ with sync_playwright() as p:
         g.evaluate("sheet(view[0])");g.wait_for_timeout(800);g.screenshot(path=f'shots/{sch}2.png');assert g.evaluate("back()")
         for t in(1,2):
             g.wait_for_timeout(500);g.evaluate(f"go({t})");g.wait_for_timeout(600);g.screenshot(path=f'shots/{sch}{t+2}.png')
-        g.evaluate("go(0);const o=JSON.parse(A.state());o.goodView=true;draw(JSON.stringify(o));$('p0').scrollTop=0");g.wait_for_timeout(600);g.screenshot(path=f'shots/{sch}5.png')
+        g.evaluate("go(0);$('osort').click()");g.wait_for_timeout(600);g.screenshot(path=f'shots/{sch}6.png');g.evaluate("$('sheet').querySelectorAll('.pick')[1].click()");g.wait_for_timeout(500);ps=g.evaluate('view.map(c=>c.price)');assert ps==sorted(ps),ps;g.evaluate("const o=JSON.parse(A.state());o.goodView=true;draw(JSON.stringify(o));$('p0').scrollTop=0");g.wait_for_timeout(600);g.screenshot(path=f'shots/{sch}5.png')
         print(sch,g.evaluate('S.cars.length'),g.evaluate('view.length'),er,g.evaluate("[innerWidth,document.documentElement.scrollWidth]"))
 from PIL import Image
 for s in('light','dark'):
-    ims=[Image.open(f'shots/{s}{i}.png').resize((393,852)) for i in range(6)];o=Image.new('RGB',(6*403,852),'#888');[o.paste(m,(i*403,0)) for i,m in enumerate(ims)];o.save(f'shots/{s}.png')
+    ims=[Image.open(f'shots/{s}{i}.png').resize((393,852)) for i in range(7)];o=Image.new('RGB',(7*403,852),'#888');[o.paste(m,(i*403,0)) for i,m in enumerate(ims)];o.save(f'shots/{s}.png')

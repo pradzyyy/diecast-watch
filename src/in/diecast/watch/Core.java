@@ -42,19 +42,40 @@ final class Core {
             if (items != null) for (Iterator<String> k = items.keys(); k.hasNext(); ) {
                 JSONObject it = items.getJSONObject(k.next()); String b = it.optString("brand"), n = it.optString("name");
                 if (!it.optBoolean("inStock") || (goodOnly && !good(b, n, favourites))) continue;
-                JSONObject c = new JSONObject(it.toString()).put("s", s), had = m.get(key(b, n));
-                if (had != null) {
-                    long since = Math.max(had.optLong("since"), c.optLong("since")); boolean alerted = had.optBoolean("alerted") || c.optBoolean("alerted");
-                    String img = str(had, "img").isEmpty() ? str(c, "img") : str(had, "img");
-                    if (had.optDouble("price", 1e9) <= c.optDouble("price", 1e9)) c = had;
-                    c.put("since", since).put("alerted", alerted).put("img", img);
-                }
-                m.put(key(b, n), c);
+                JSONObject had = m.get(key(b, n)), offer = new JSONObject().put("s", s).put("id", it.optString("id")).put("name", n).put("url", str(it, "url")).put("price", it.isNull("price") ? JSONObject.NULL : it.opt("price"));
+                if (had == null) m.put(key(b, n), had = new JSONObject(it.toString()).put("offers", new JSONArray()));
+                else had.put("since", Math.max(had.optLong("since"), it.optLong("since"))).put("alerted", had.optBoolean("alerted") || it.optBoolean("alerted")).put("img", str(had, "img").isEmpty() ? str(it, "img") : str(had, "img"));
+                had.getJSONArray("offers").put(offer);
             }
         }
+        for (JSONObject c : m.values()) take(c, -1);
         List<JSONObject> l = new ArrayList<JSONObject>(m.values());
         Collections.sort(l, new Comparator<JSONObject>() { public int compare(JSONObject a, JSONObject b) {
             int x = Long.compare(b.optLong("since"), a.optLong("since")); return x != 0 ? x : a.optString("name").compareTo(b.optString("name")); } });
+        return l;
+    }
+    /** Uses the cheapest offer, or the one from a chosen store. False when that store doesn't have it. */
+    private static boolean take(JSONObject c, int store) throws JSONException {
+        JSONArray o = c.getJSONArray("offers"); JSONObject best = null; Set<Integer> at = new HashSet<Integer>();
+        for (int i = 0; i < o.length(); i++) {
+            JSONObject x = o.getJSONObject(i); at.add(x.optInt("s"));
+            if ((store < 0 || x.optInt("s") == store) && (best == null || x.optDouble("price", 1e9) < best.optDouble("price", 1e9))) best = x;
+        }
+        if (best == null) return false;
+        for (String k : new String[]{"s", "id", "name", "url", "price"}) c.put(k, best.get(k));
+        c.put("where", NAMES[best.optInt("s")] + (at.size() > 1 ? " +" + (at.size() - 1) : ""));
+        return true;
+    }
+    static final String[] SORTS = {"Newest", "Lowest price", "Highest price", "Name"};
+    /** Filters and sorts what latest() returned. -1 means any brand or any store. */
+    static List<JSONObject> pick(List<JSONObject> cars, int brand, int store, final int sort) throws JSONException {
+        List<JSONObject> l = new ArrayList<JSONObject>();
+        for (JSONObject c : cars) if ((brand < 0 || BRANDS[brand].equals(c.optString("brand"))) && take(c, store)) l.add(c);
+        if (sort > 0) Collections.sort(l, new Comparator<JSONObject>() { public int compare(JSONObject a, JSONObject b) {
+            if (sort == 3) return tidy(a.optString("brand"), a.optString("name")).compareToIgnoreCase(tidy(b.optString("brand"), b.optString("name")));
+            boolean x = a.isNull("price"), y = b.isNull("price");
+            if (x || y) return x == y ? 0 : x ? 1 : -1;       // unknown prices last
+            return sort == 1 ? Double.compare(a.optDouble("price"), b.optDouble("price")) : Double.compare(b.optDouble("price"), a.optDouble("price")); } });
         return l;
     }
     static List<String> apps(int s) {

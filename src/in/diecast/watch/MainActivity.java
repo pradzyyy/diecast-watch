@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
             try {
                 Context c = MainActivity.this; SharedPreferences p = Data.prefs(c); JSONObject all = Data.state(c);
                 o.put("on", Data.on(c)).put("busy", WatchService.busy).put("doing", WatchService.doing).put("last", p.getLong("last", 0))
-                    .put("bytes", p.getLong("bytes", 0) > 0 ? Formatter.formatShortFileSize(c, p.getLong("bytes", 0)) : "").put("minutes", Data.minutes(c)).put("area", Data.area(c)).put("fav", Data.fav(c)).put("version", Update.version(c)).put("update", Update.ready(c)).put("goodView", p.getBoolean("good_view", false)).put("goodAlerts", p.getBoolean("good_alerts", false))
+                    .put("bytes", p.getLong("bytes", 0) > 0 ? Formatter.formatShortFileSize(c, p.getLong("bytes", 0)) : "").put("minutes", Data.minutes(c)).put("area", Data.area(c)).put("fav", Data.fav(c)).put("version", Update.version(c)).put("update", Update.ready(c)).put("goodView", p.getBoolean("good_view", false)).put("vstore", p.getString("view_store", "")).put("vsort", p.getString("view_sort", "0")).put("goodAlerts", p.getBoolean("good_alerts", false))
                     .put("battery", ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName())).put("maker", maker());
                 JSONArray brands = new JSONArray(), stores = new JSONArray();
                 for (int b = 0; b < Core.BRANDS.length; b++) brands.put(p.getBoolean("brand_" + b, true));
@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void open(String u) { if (u.startsWith("https://")) MainActivity.this.open(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
         @JavascriptInterface public void minutes(int m) { Data.prefs(MainActivity.this).edit().putInt("minutes", Math.max(15, m)).apply(); if (Data.on(MainActivity.this)) Data.startWatch(MainActivity.this, "start"); }
         @JavascriptInterface public void area(String a) { Data.prefs(MainActivity.this).edit().putString("area", a).apply(); }
+        @JavascriptInterface public void pref(String k, String v) { if (k.matches("view_(store|sort)")) Data.prefs(MainActivity.this).edit().putString(k, v).commit(); }
         @JavascriptInterface public void fav(String a) { Data.prefs(MainActivity.this).edit().putString("fav", a).apply(); }
         @JavascriptInterface public void set(String k, boolean v) {
             if (!k.matches("on|(use|brand|good)_\\w+")) return;

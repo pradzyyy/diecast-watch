@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/chip" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginLeft="3dp" android:layout_marginRight="3dp" android:gravity="center" android:paddingLeft="8dp" android:paddingRight="8dp" android:background="@drawable/w_chip" android:text="" android:textColor="@color/g_ink" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end"/>

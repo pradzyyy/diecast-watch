@@ -30,4 +30,7 @@ public class T {
     JSONObject a2=new JSONObject().put("q",new JSONObject().put("id","q").put("brand","Hot Wheels").put("name","Hot Wheels Worldwide Basic Car HW Kei Swap").put("inStock",true).put("price",159).put("since",3L).put("img","x")).put("p",new JSONObject().put("id","p").put("brand","Hot Wheels").put("name","Hot Wheels Porsche 911").put("inStock",true).put("price",JSONObject.NULL).put("since",4L).put("img",""));
     z.put("blinkit",new JSONObject().put("items",a1)).put("bigbasket",new JSONObject().put("items",a2)); boolean[] u={true,true,true,true,true};
     List<JSONObject> L=Core.latest(z,u,false,""); eq(L.size()+" "+L.get(0).optInt("s")+" "+L.get(0).optInt("price")+" "+L.get(0).optLong("since")+L.get(0).optString("img"),"2 3 159 5x"); eq(""+Core.latest(z,u,true,"").size(),"1"); u[3]=false; eq(""+Core.latest(z,u,false,"").size(),"1");
+    u[3]=true; L=Core.latest(z,u,false,""); eq(L.get(0).optString("where"),"BigBasket +1");
+    eq(""+Core.pick(Core.latest(z,u,false,""),-1,0,0).get(0).optInt("price"),"179"); eq(""+Core.pick(Core.latest(z,u,false,""),-1,0,0).size(),"1"); eq(""+Core.pick(L,2,-1,0).size(),"0");
+    eq(Core.pick(Core.latest(z,u,false,""),-1,-1,1).get(1).optString("id"),"p"); eq(Core.pick(Core.latest(z,u,false,""),-1,-1,2).get(1).optString("id"),"p"); eq(Core.pick(Core.latest(z,u,false,""),0,3,3).get(1).optString("id"),"p");
     System.out.println("logic ok"); } }
