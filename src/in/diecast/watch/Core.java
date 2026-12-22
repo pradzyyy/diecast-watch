@@ -34,6 +34,29 @@ final class Core {
         if (!t.isEmpty()) return t.replace("{id}", it.optString("id")).replace("{slug}", name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", ""));
         return find(s, it.optString("brand") + " " + tidy(it.optString("brand"), name));
     }
+    /** Cars in stock, newest first, one entry per car. Each keeps the cheapest store that has it, as "s". */
+    static List<JSONObject> latest(JSONObject state, boolean[] use, boolean goodOnly, String favourites) throws JSONException {
+        Map<String, JSONObject> m = new HashMap<String, JSONObject>();
+        for (int s = 0; s < KEYS.length; s++) {
+            JSONObject items = !use[s] || state.optJSONObject(KEYS[s]) == null ? null : state.getJSONObject(KEYS[s]).optJSONObject("items");
+            if (items != null) for (Iterator<String> k = items.keys(); k.hasNext(); ) {
+                JSONObject it = items.getJSONObject(k.next()); String b = it.optString("brand"), n = it.optString("name");
+                if (!it.optBoolean("inStock") || (goodOnly && !good(b, n, favourites))) continue;
+                JSONObject c = new JSONObject(it.toString()).put("s", s), had = m.get(key(b, n));
+                if (had != null) {
+                    long since = Math.max(had.optLong("since"), c.optLong("since")); boolean alerted = had.optBoolean("alerted") || c.optBoolean("alerted");
+                    String img = str(had, "img").isEmpty() ? str(c, "img") : str(had, "img");
+                    if (had.optDouble("price", 1e9) <= c.optDouble("price", 1e9)) c = had;
+                    c.put("since", since).put("alerted", alerted).put("img", img);
+                }
+                m.put(key(b, n), c);
+            }
+        }
+        List<JSONObject> l = new ArrayList<JSONObject>(m.values());
+        Collections.sort(l, new Comparator<JSONObject>() { public int compare(JSONObject a, JSONObject b) {
+            int x = Long.compare(b.optLong("since"), a.optLong("since")); return x != 0 ? x : a.optString("name").compareTo(b.optString("name")); } });
+        return l;
+    }
     static List<String> apps(int s) {
         List<String> l = new ArrayList<String>(); JSONArray a = rules.optJSONArray("apps") == null ? null : rules.optJSONArray("apps").optJSONArray(s);
         for (int i = 0; a != null && i < a.length(); i++) l.add(a.optString(i));

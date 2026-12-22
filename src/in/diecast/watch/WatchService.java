@@ -79,6 +79,7 @@ public class WatchService extends Service {
             try { onUi(new Callable<Object>() { public Object call() { close(); return null; } }, 20); } catch (Exception e) { }
             if (full >= Core.KEYS.length) Data.prefs(this).edit().putLong("last", System.currentTimeMillis())
                 .putLong("bytes", TrafficStats.getUidRxBytes(android.os.Process.myUid()) - bytes).apply();
+            Widget.draw(this);
             busy = false; doing = "";
             if (Data.on(this) && !stop) say("Watching. Last check " + android.text.format.DateFormat.getTimeFormat(this).format(new Date()));
             else ui.post(new Runnable() { public void run() { if (!busy && !Data.on(WatchService.this)) { stopForeground(true); stopSelf(); } } });
@@ -118,6 +119,7 @@ public class WatchService extends Service {
         }
         all.put(Core.KEYS[s], st);
         Data.save(this, all);
+        if (!alerts.isEmpty()) Widget.draw(this);
         if (Data.prefs(this).getBoolean("good_alerts", false))
             for (Iterator<JSONObject> i = alerts.iterator(); i.hasNext(); ) { JSONObject a = i.next(); if (!Core.good(a.getString("brand"), a.getString("name"), Data.fav(this))) i.remove(); }
         int n = 0;

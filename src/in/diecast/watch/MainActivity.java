@@ -122,6 +122,9 @@ public class MainActivity extends Activity {
                 ui(new Runnable() { public void run() { android.widget.Toast.makeText(MainActivity.this, r, 1).show(); js("draw()"); } });
             } }).start();
         }
+        @JavascriptInterface public void widget() {
+            if (!Widget.pin(MainActivity.this)) ui(new Runnable() { public void run() { android.widget.Toast.makeText(MainActivity.this, "Hold an empty spot on your home screen, tap Widgets, then find Garage", 1).show(); } });
+        }
         @JavascriptInterface public void battery() { MainActivity.this.open(new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + getPackageName()))); }
         @JavascriptInterface public void autostart() {
             MainActivity.this.open(page("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),

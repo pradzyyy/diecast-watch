@@ -26,4 +26,8 @@ public class T {
     for(String[] g:tidy) eq(Core.tidy(g[0],g[1]),g[2]);
     eq(Core.link(0,new JSONObject().put("id","1404237").put("brand","Hot Wheels").put("name","Hot Wheels Kei Swap Die Cast Car")),"https://blinkit.com/prn/hot-wheels-kei-swap-die-cast-car/prid/1404237");
     eq(Core.link(2,new JSONObject().put("id","x").put("brand","Hot Wheels").put("name","Hot Wheels Kei Swap")),"https://www.swiggy.com/instamart/search?custom_back=true&query=Hot+Wheels+Kei+Swap");
+    JSONObject z=new JSONObject(); JSONObject a1=new JSONObject().put("a",new JSONObject().put("id","a").put("brand","Hot Wheels").put("name","Hot Wheels Kei Swap Die Cast Car").put("inStock",true).put("price",179).put("since",5L).put("img","")).put("b",new JSONObject().put("id","b").put("brand","Hot Wheels").put("name","Hot Wheels Bone Shaker").put("inStock",false).put("price",9).put("since",9L));
+    JSONObject a2=new JSONObject().put("q",new JSONObject().put("id","q").put("brand","Hot Wheels").put("name","Hot Wheels Worldwide Basic Car HW Kei Swap").put("inStock",true).put("price",159).put("since",3L).put("img","x")).put("p",new JSONObject().put("id","p").put("brand","Hot Wheels").put("name","Hot Wheels Porsche 911").put("inStock",true).put("price",JSONObject.NULL).put("since",4L).put("img",""));
+    z.put("blinkit",new JSONObject().put("items",a1)).put("bigbasket",new JSONObject().put("items",a2)); boolean[] u={true,true,true,true,true};
+    List<JSONObject> L=Core.latest(z,u,false,""); eq(L.size()+" "+L.get(0).optInt("s")+" "+L.get(0).optInt("price")+" "+L.get(0).optLong("since")+L.get(0).optString("img"),"2 3 159 5x"); eq(""+Core.latest(z,u,true,"").size(),"1"); u[3]=false; eq(""+Core.latest(z,u,false,"").size(),"1");
     System.out.println("logic ok"); } }
