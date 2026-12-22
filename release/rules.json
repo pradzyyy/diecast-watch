@@ -24,6 +24,8 @@
   "https://www.flipkart.com/search?q={q}&marketplace=HYPERLOCAL"
  ],
  "tidy": [
+  "\\bshowroom premium cars?\\b",
+  "\\bstreet cars?\\b",
   "\\(?\\b1: ?(43|64|24|32|18)\\b\\)?( scale)?( model)?\\b",
   "\\bwith pull[- ]?back( function)?\\b",
   "\\bworldwide basic( car)?( series)?\\b",
